@@ -1,135 +1,117 @@
-# Nand2Tetris 院ゼミ後半用リポジトリ
+# Nand2Tetris ゼミ用 Web IDE
 
-基本ゲートから Hack Computer までを HDL で組み立て、自分で書いた Hack アセンブリを動かす。加算回路は、機能をテストで確認した上で NAND 数と最大論理段数を比較する。
+NAND から Hack Computer を作り、Hack ASM と Jack のプログラムを動かす教材です。`main` は演習用の未実装スターター、`solution/lesson-N` は公式 Project 1〜N の累積解答、`solution/all` は全 Project の解答です。
 
-[ゼミ資料（esa）](https://vdslab.esa.io/posts/9134) · [Nand2Tetris 公式教材](https://www.nand2tetris.org/course)
+[ゼミ資料](https://vdslab.esa.io/posts/9134) · [公式コース](https://www.nand2tetris.org/course) · [上流 Web IDE の説明](UPSTREAM.md)
 
-## セットアップ
+## まず使う
 
-Node.js 24.16.0 と npm 10 以上を用意し、Mac・Windows・WSL のいずれもリポジトリのルートで一度実行する。
-
-```sh
-npm run setup
-```
-
-Java、ブラウザの起動、グローバルインストールは不要。依存関係を取得する初回は npm レジストリへの接続が必要。
-
-### ブラウザで課題を編集する
-
-初回セットアップ後、リポジトリのルートで次を実行し、表示された URL の末尾に `chip` を付けて開く。通常は `http://localhost:5173/web-ide/chip`（`#close` が付いていても同じ画面）。ポートが使用中なら表示された別のポートを使う。
+Node.js **24.16.0** と npm **10 以上**を用意し、リポジトリのルートで実行します。Java とグローバルインストールは不要です。
 
 ```sh
-npm run web
+npm run setup             # 初回のみ。依存関係を取得し、配布ツールを検証
+npm run web               # ブラウザで HDL を編集するとき
+npm run lesson -- 1       # 公式 Project 1 を一括検証
 ```
 
-Windows の PowerShell でも同じ `npm run web` を使う。WSL では WSL 側のリポジトリで `npm run setup` と `npm run web` を実行し、Windows 側のブラウザから表示された localhost のアドレスを開く。WSL の localhost 転送が使えない環境ではこの方法で接続できないため、WSL のネットワーク設定を確認する。ブラウザ固有のフォルダアクセス API は使わず、Mac・Windows の Chrome、Safari、Zen、Dia などから同じローカル HTTP ページを開く構成にしている。
+`npm run web` の後、表示された URL の `/web-ide/chip` を開きます。通常は <http://localhost:5173/web-ide/chip> です。ポートが変わったら、ターミナルに表示された番号を使ってください。CLI だけで進める場合、ブラウザは不要です。
 
-通常の Hardware Simulator で Project 1・2・3・5 の HDL を選ぶと、対応する `seminar/lesson-N/課題名/課題名.hdl` を読み込む。編集は約0.6秒後にディスクへ自動保存され、CLI や AI エージェントによる変更は、画面に戻ったとき、または表示中なら約3秒以内に読み込む。HDL エディタ上の小さな状態表示には、最後に同期した時刻が出る。回路表示・ピン操作・テスト実行は従来の Web IDE と同じ画面で使える。
-
-自動同期は常時有効で、隣の **保存** ボタンからも手動保存できる。ブラウザとディスクを同時に編集して競合した場合は、`seminar/` のディスク版を優先して画面へ反映し、「競合: ディスク版を優先」と時刻を表示する。未保存のブラウザ側の編集は破棄される。**Builtin** は別のスイッチで、オンにすると組み込み部品を表示して HDL エディタを読み取り専用にする。課題を書くときは Builtin をオフにする。
-
-この同期は **ローカル開発サーバーの Hardware Simulator にある HDL ファイル** に限る。公開版 Web IDE や、Assembly・CPU・Jack など別の画面は従来のブラウザ内ファイルを使う。公式テストでの最終確認は `npm run lesson -- N 課題名` で行う。ブラウザのフォルダ選択機能で別の作業フォルダを開いている間は、そのフォルダを優先し、ゼミの自動同期は止まる。
-
-CLI だけで進める場合も、以下の npm scripts を使う。引数を渡すときはスクリプト名の後に `--` を入れる。例えば `npm run lesson -- 1`。Mac・Windows・WSL で同じコマンドを使える。
-
-| コマンド | 用途 |
+| 環境 | 開き方 |
 | --- | --- |
-| `npm run setup` | 初回の依存関係取得と配布ツールの確認 |
-| `npm run web` | ローカル Web IDE の起動 |
-| `npm run lesson -- 1` | 公式 Project 1 の課題を一括検証 |
-| `npm run hdl -- And --isolated` | HDL ファイルを個別検証 |
-| `npm run cpu -- Add` | ASM を CPU シミュレータで検証 |
-| `npm run assemble -- Add` | ASM から `.hack` を生成 |
-| `npm run computer -- Add` | 自作 Computer で ASM を検証 |
-| `npm run jack -- Movement` | Jack 課題を個別検証 |
-| `npm run verify` | 課題の完成度と独立に配布ツールを確認 |
+| macOS・Windows | リポジトリで `npm run web` を実行し、同じマシンのブラウザで開く |
+| WSL | WSL 側で `npm run setup` と `npm run web` を実行し、Windows 側のブラウザで localhost を開く |
 
-## 授業回と検証コマンド
+Chrome、Safari、Zen、Dia などで利用できます。WSL から localhost に接続できない場合は、WSL の localhost 転送設定を確認してください。初回の `npm run setup` には npm レジストリへの接続が必要です。
 
-ディレクトリ名の `lesson-N` と `npm run lesson -- N` の数字は、公式 Nand2Tetris の **Project 番号**。ゼミで扱う順番は次の表の「授業回」を参照する。課題ごとにソースとテストをまとめている。例えば `seminar/lesson-1/Or/` には `Or.hdl`、`Or.tst`、`Or.cmp` がある。
+## 課題の場所と一括検証
 
-| 公式 Project | 授業回 | 作業フォルダ | 主な課題 | 一括検証 |
-| --- | --- | --- | --- | --- |
-| 1 | 第1回 | [`seminar/lesson-1/`](seminar/lesson-1) | 論理ゲート | `npm run lesson -- 1` |
-| 2 | 第1回 | [`seminar/lesson-2/`](seminar/lesson-2) | 加算器・ALU | `npm run lesson -- 2` |
-| 3 | 第2回 | [`seminar/lesson-3/`](seminar/lesson-3) | Bit・レジスタ・RAM・PC | `npm run lesson -- 3` |
-| 4 | 第3回 | [`seminar/lesson-4/`](seminar/lesson-4) | Hack ASM。ゼミ用の `KeyPixel` と `Add` も同梱 | `npm run lesson -- 4` |
-| 5 | 第4回 | [`seminar/lesson-5/`](seminar/lesson-5) | CPU・Memory・Computer。組み上げたマシンで `Add.asm` を動かす | `npm run lesson -- 5` |
-| 6 | 実演 | [`seminar/lesson-6/`](seminar/lesson-6) | アセンブラ。公式の7入力 | `npm run lesson -- 6` |
-| 7 | 実演 | [`seminar/lesson-7/`](seminar/lesson-7) | VM変換器 I。公式の5テスト | `npm run lesson -- 7` |
-| 8 | 実演 | [`seminar/lesson-8/`](seminar/lesson-8) | VM変換器 II。公式の6テスト | `npm run lesson -- 8` |
-| 9 | 第5・6回 | [`seminar/lesson-9/`](seminar/lesson-9) | Jack で左右移動・落下・衝突・着地・行消去 | `npm run lesson -- 9` |
-| 10 | 対象外 | [`seminar/lesson-10/`](seminar/lesson-10) | Jack の字句解析器・構文解析器。公式の3入力群 | `npm run lesson -- 10` |
-| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `npm run lesson -- 11`（検証器未対応） |
-| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `npm run lesson -- 12`（検証器未対応） |
+`lesson-N` の N は**ゼミの授業回ではなく、公式 Nand2Tetris の Project 番号**です。各課題は `seminar/lesson-N/課題名/` にまとまっています。HDL なら同じフォルダの `.hdl`・`.tst`・`.cmp` を見てから編集してください。`fixtures/` と公式の期待値は変更しません。
 
-全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力や未実装スターターを保管している。Project 6〜8・10 は Node.js 製の課題スターターを使い、公式入力と期待出力で検証する。Project 11・12 の CLI 検証は未対応で、`SKIP` と終了コード `1` を返す。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
+| 公式 Project | ゼミでの扱い | 編集する場所・内容 | 一括検証 |
+| --- | --- | --- | --- |
+| 1 | 第1回 | [`lesson-1`](seminar/lesson-1)：基本ゲート | `npm run lesson -- 1` |
+| 2 | 第1回 | [`lesson-2`](seminar/lesson-2)：加算器、ALU | `npm run lesson -- 2` |
+| 3 | 第2回 | [`lesson-3`](seminar/lesson-3)：Bit、Register、RAM、PC | `npm run lesson -- 3` |
+| 4 | 第3回 | [`lesson-4`](seminar/lesson-4)：Hack ASM。Add、KeyPixel、Mult、Fill | `npm run lesson -- 4` |
+| 5 | 第4回 | [`lesson-5`](seminar/lesson-5)：CPU、Memory、Computer | `npm run lesson -- 5` |
+| 6 | 実演 | [`lesson-6`](seminar/lesson-6)：アセンブラ | `npm run lesson -- 6` |
+| 7 | 実演 | [`lesson-7`](seminar/lesson-7)：VM 変換器 I | `npm run lesson -- 7` |
+| 8 | 実演 | [`lesson-8`](seminar/lesson-8)：VM 変換器 II | `npm run lesson -- 8` |
+| 9 | 第5・6回 | [`lesson-9`](seminar/lesson-9)：Jack の Movement、Board | `npm run lesson -- 9` |
+| 10 | 追加課題 | [`lesson-10`](seminar/lesson-10)：Jack 構文解析器 | `npm run lesson -- 10` |
+| 11 | 追加課題 | [`lesson-11`](seminar/lesson-11)：Jack コンパイラ | `npm run lesson -- 11` ※ |
+| 12 | 追加課題 | [`lesson-12`](seminar/lesson-12)：Jack OS | `npm run lesson -- 12` ※ |
 
-公式の配布物は [nand2tetris/projects](https://github.com/nand2tetris/projects) から取得し、原本を変えずに配置した。Project 9 の公式サンプルは [`seminar/lesson-9/official-examples/`](seminar/lesson-9/official-examples) にあり、ゲーム課題の解答には含まれない。ライセンスは [`seminar/OFFICIAL-PROJECTS-LICENSE`](seminar/OFFICIAL-PROJECTS-LICENSE)。各 Project の実装方法と課題の入口は、その課題フォルダの `README.md` に記載している。
+※ `main` には Project 11・12 のスターターがありますが、CLI 検証器はまだ対応していません。`SKIP` と終了コード `1` を返します。解答ブランチでは検証器も実装済みです。検証対象の一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にあります。
 
-```sh
-npm run lesson -- 1 Or
-npm run lesson -- 3 PC --isolated
-npm run lesson -- 4 KeyPixel
-npm run lesson -- 5 Computer --integrated
-npm run lesson -- 9 Movement
-npm run lesson -- 9 Board
-npm run lesson -- 6 Max
-npm run lesson -- 7 SimpleAdd
-npm run lesson -- 8 NestedCall
-npm run lesson -- 10 ArrayTest
-```
+## よく使うコマンド
 
-### HDL と ASM の個別検証
+引数を渡すときは **`npm run コマンド -- 引数`** と書きます。どのコマンドもリポジトリのルートで実行します。
 
-```sh
-npm run hdl -- And --isolated
-npm run hdl -- ALU --integrated
-npm run cpu -- Add
-npm run cpu -- Fill
-npm run assemble -- Add  # seminar/lesson-4/Add/Add.hack を生成
-npm run computer -- Add
-npm run jack -- Movement
-```
+| やりたいこと | コマンド |
+| --- | --- |
+| 1 課題だけ検証する | `npm run lesson -- 1 Or` |
+| HDL を単体検証する | `npm run hdl -- And --isolated` |
+| HDL を自作部品と組み合わせて検証する | `npm run hdl -- ALU --integrated` |
+| ASM を CPU シミュレータで検証する | `npm run cpu -- Add` |
+| ASM から `.hack` を作る | `npm run assemble -- Add` |
+| 自作 Computer で ASM を実行する | `npm run computer -- Add` |
+| Jack のゲーム課題を検証する | `npm run jack -- Movement` |
+| 配布ツール自体を確認する | `npm run verify` |
 
-- `--isolated` は対象の HDL と組み込みの依存部品で検証する。一括検証の HDL 課題は既定で単体検証を行う。
-- `--integrated` は対象のフォルダから探し、同じ Project の別課題、番号の小さい Project の順に自作 HDL を探す。`DEP` に読み込んだパスや組み込みへのフォールバックを表示する。フラグなしの個別 HDL 検証も自作部品を優先する。一括検証の `Computer` は既定で統合検証する。
-- `npm run cpu -- Fill` は公式の `FillAutomatic.tst` と `FillAutomatic.cmp` を使う。 `Memory.tst` が要求するキー入力は検証ツールが与える。 `Computer` の公式テストでは、RAM の番地を直接参照するため、同じ課題フォルダにある組み込み `RAM16K.hdl` を優先する。
-- 名前だけでソースを指定すると該当する課題フォルダを参照する。別のテストを使う場合は `.tst` と `.cmp` の両方のパスを渡す。
+`npm run cpu -- Fill` は公式の `FillAutomatic.tst` と `.cmp` を使います。名前で指定できないテストは、ソース・`.tst`・`.cmp` のパスを渡せます。例：`npm run hdl -- CPU path/to/CPU.tst path/to/CPU.cmp --isolated`。
 
-```sh
-npm run hdl -- CPU seminar/lesson-5/CPU/CPU-external.tst seminar/lesson-5/CPU/CPU-external.cmp --isolated
-npm run hdl -- Computer seminar/lesson-5/Computer/ComputerMax.tst seminar/lesson-5/Computer/ComputerMax.cmp --integrated
-npm run computer -- path/to/source.asm path/to/Computer.hdl path/to/test.tst path/to/expected.cmp
-```
+### HDL の検証モード
 
-`npm run computer -- Add` は `Add.asm` をメモリ内で機械語に変換し、`ComputerAdd.tst` の `ROM32K load Add.hack` で ROM に読み込む。別のプログラムを指定すると、既定で `Computer<プログラム名>.tst` と対応する `.cmp` を探す。
+| モード | 依存部品 | 使う場面 |
+| --- | --- | --- |
+| `--isolated` | 対象だけ自作 HDL、依存先は原則組み込み | その課題を実装中。前の課題が未完成でも確認できる |
+| `--integrated` | 同じ Project と以前の Project の自作 HDL を優先し、読み込み元を `DEP` に表示 | 複数の自作部品を組み合わせて確認する |
+| フラグなし | 個別 HDL は自作依存部品を優先。一括検証の HDL は単体検証 | 普段の個別検証・進捗確認 |
 
-### Jack のゲームを検証して遊ぶ
-
-第5回は `Movement.jack`、第6回は `Board.jack` を編集する。`npm run lesson -- 9` は両方の課題をコンパイルし、組み込み OS を使って VM 上でそれぞれの `Check.jack` を実行する。失敗したケース番号の内容は `Check.jack` のコメントで確認できる。
-
-画面で動かすときは、Web IDE の Jack エディターで、次のファイルを一つのプロジェクトに読み込んで実行する。
-
-- 第5回は `lesson-9/Movement/` の `Main.jack` と `Movement.jack`。
-- 第6回は `lesson-9/Board/` の `Main.jack` と `Board.jack`、第5回で実装した `Movement.jack`。
-
-Web IDE のキーボード入力を有効にし、左右の矢印キーで移動、Q キーで終了する。 `Check.jack` は移動と盤面のルールを検証する。画面表示とキー操作は Web IDE で確認する。
+一括検証でも `npm run lesson -- 2 --integrated` のように切り替えられます。Project 5 の Computer は既定で統合検証です。`DEP ... BUILTIN` は組み込み部品を使ったことを示します。
 
 ### 結果の読み方
 
-- `PASS` は期待どおりの動作。 `FAIL` では出力の最初の不一致やコンパイルエラーを表示する。
-- 必須ファイルが欠けていると、一括検証では理由とファイル名を添えて `SKIP` と表示する。
-- 一括検証は失敗しても残りを実行する。全件合格で終了コード `0`、`FAIL` または `SKIP` があれば `1`。配布直後は未実装の課題が `FAIL` になる。
+| 表示 | 意味 |
+| --- | --- |
+| `PASS` | 期待結果と一致 |
+| `FAIL` | 不一致または実行エラー。続く行に最初の不一致などを表示 |
+| `SKIP` | 必須ファイルの欠落、または検証器の未対応。成功扱いにはしない |
 
-### Codex・Claude Code での利用例
+一括検証は失敗しても可能な限り次を実行し、最後に成功・失敗・未実行数を表示します。**全件 PASS なら終了コード `0`、FAIL または SKIP があれば `1`** です。スターターの課題が `FAIL` になるのは正常です。`npm run verify` は配布ツールの確認で、課題の完成度とは独立しています。
 
-> `seminar/lesson-1/Or/Or.hdl` の入出力仕様と公式テストを確認し、`npm run lesson -- 1 Or --isolated` を実行して。失敗したら最初の不一致を説明し、必要な修正は `Or.hdl` に限定して。
+## ブラウザとローカルファイルの同期
 
-## ツール自体の動作確認
+ローカルの `/web-ide/chip` で Project 1・2・3・5 の HDL を選ぶと、対応する `seminar/lesson-N/課題名/課題名.hdl` がエディタに開きます。AI エージェントも同じファイルを直接編集できます。
 
-`npm run verify` は教材とシミュレータをビルドし、一時ファイルのサンプルで HDL・ASM・Computer と一括検証の動作を確認する。参加者の実装が未完成でも実行できる。`npm run` でコマンド一覧を表示する。
+| 動作 | 内容 |
+| --- | --- |
+| ブラウザで編集 | 約 0.6 秒後に自動保存。**保存**ボタンでも保存できる |
+| CLI・AI で編集 | ブラウザが表示中なら約 3 秒以内、画面に戻ったときにも読み直す |
+| 同時編集の競合 | ディスクの `seminar/` を優先し、ブラウザの未保存編集は破棄する |
+| 状態表示 | HDL エディタに同期時刻と競合を控えめに表示 |
+| **Builtin** をオン | 組み込み部品を表示し、エディタは読み取り専用になる |
 
-NAND数・最大論理段数の計測器は別途用意する。
+公開版 Web IDE や Assembly・CPU・Jack の画面はこの自動同期の対象外です。ブラウザで別の作業フォルダを開いている間も、そのフォルダが優先されてゼミ用の同期は止まります。最終確認には CLI の公式テストを使ってください。
 
-このリポジトリは [nand2tetris/web-ide](https://github.com/nand2tetris/web-ide) をベースにしている。元の説明は [UPSTREAM.md](UPSTREAM.md)、開発手順は [DEVELOPMENT.md](DEVELOPMENT.md) を参照。
+## Jack のゲーム課題
+
+Project 9 の `Movement.jack` と `Board.jack` は、`npm run lesson -- 9` で `Check.jack` を VM 上で実行します。失敗時に出るケース番号は各 `Check.jack` のコメントで確認できます。画面で遊ぶ場合は Web IDE の Jack エディタにファイルをまとめて読み込みます。
+
+| 課題 | 読み込むファイル |
+| --- | --- |
+| Movement | `Movement/Main.jack`、`Movement/Movement.jack` |
+| Board | `Board/Main.jack`、`Board/Board.jack`、`Movement/Movement.jack` |
+
+左右矢印キーで移動、Q キーで終了します。画面表示とキー入力はブラウザで確認してください。
+
+## AI エージェントでの利用
+
+Codex や Claude Code には、編集する課題と検証コマンドを一緒に伝えると進めやすくなります。
+
+> `seminar/lesson-1/Or/Or.hdl` の仕様と公式テストを確認し、このファイルだけ実装して。`npm run lesson -- 1 Or --isolated` を実行し、失敗したら最初の不一致を報告して。
+
+担当者は `main` をスターターとして配布できます。解答を見るときは `solution/lesson-N` または `solution/all` に切り替えます。**ブランチを切り替える前に、作業中の変更を保存**してください。
+
+公式配布物は [nand2tetris/projects](https://github.com/nand2tetris/projects) に由来します。[ライセンス](seminar/OFFICIAL-PROJECTS-LICENSE)と[開発手順](DEVELOPMENT.md)も参照してください。NAND 数・最大論理段数の計測器は未実装です。
