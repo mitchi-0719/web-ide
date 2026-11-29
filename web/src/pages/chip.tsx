@@ -41,6 +41,17 @@ interface CompileInput {
   tstDir: string;
 }
 
+interface LocalSource {
+  path: string;
+  revision: string;
+  value: string;
+  dirty: boolean;
+}
+
+const localEndpoint = `${import.meta.env.BASE_URL}api/seminar`;
+const syncedAt = (message: string) =>
+  `${message} ${new Date().toLocaleTimeString("ja-JP", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}`;
+
 export const Chip = () => {
   const { setStatus, localFsRoot } = useContext(BaseContext);
   const { stores, setTool } = useContext(PageContext);
@@ -48,11 +59,37 @@ export const Chip = () => {
   const { state, actions, dispatch } = stores.chip;
 
   const [hdl, setHdl] = useStateInitializer(state.files.hdl);
+  const [localHdl, setLocalHdl] = useState("");
+  const [localEditorVersion, setLocalEditorVersion] = useState(0);
   const [tst, setTst] = useStateInitializer(state.files.tst);
   const [cmp, setCmp] = useStateInitializer(state.files.cmp);
   const [out, setOut] = useStateInitializer(state.files.out);
   const [tstDir, setTstDir] = useStateInitializer(state.dir);
   const [tstPath, setTstPath] = useState<string>();
+  const [localSession, setLocalSession] = useState<{
+    token: string;
+    files: { path: string }[];
+  }>();
+  const [localStatus, setLocalStatus] = useState("");
+  const localSources = useRef(new Map<string, LocalSource>());
+  const localSaving = useRef(new Map<string, Promise<boolean>>());
+  const localTimers = useRef(new Map<string, number>());
+  const localGeneration = useRef(0);
+  const localActivePath = useRef("");
+
+  useEffect(() => {
+    if (localFsRoot) {
+      setLocalSession(undefined);
+      return;
+    }
+    fetch(`${localEndpoint}/session`, { cache: "no-store" })
+      .then((response) => {
+        if (!response.ok) throw new Error("Local seminar server unavailable");
+        return response.json();
+      })
+      .then(setLocalSession)
+      .catch(() => setLocalSession(undefined));
+  }, [localFsRoot]);
 
   useEffect(() => {
     if (tstPath) {
@@ -140,7 +177,7 @@ export const Chip = () => {
   compile.current = async (files: Partial<CompileInput> = {}) => {
     const hdlToCompile = state.controls.usingBuiltin
       ? files.hdl
-      : (files.hdl ?? hdl);
+      : (files.hdl ?? (localActivePath.current ? localHdl : hdl));
     await actions.updateFiles({
       hdl: hdlToCompile,
       tst: files.tst ?? tst,
@@ -148,6 +185,216 @@ export const Chip = () => {
       tstPath: files.tstDir ?? tstDir,
     });
   };
+
+  const localPath = localSession?.files.find(
+    ({ path }) =>
+      path ===
+      `seminar/lesson-${Number(state.controls.project)}/${state.controls.chipName}/${state.controls.chipName}.hdl`,
+  )?.path;
+  localActivePath.current = localPath ?? "";
+
+  const applyLocal = useCallback(
+    (source: string) => {
+      setLocalHdl(source);
+      setLocalEditorVersion((version) => version + 1);
+      void actions.saveChip(source);
+      void compile.current({ hdl: source });
+    },
+    [actions],
+  );
+
+  const acceptDisk = useCallback(
+    (
+      path: string,
+      disk: { content: string; revision: string },
+      message: string,
+    ) => {
+      window.clearTimeout(localTimers.current.get(path));
+      localTimers.current.delete(path);
+      localSources.current.set(path, {
+        path,
+        revision: disk.revision,
+        value: disk.content,
+        dirty: false,
+      });
+      if (localActivePath.current === path) {
+        applyLocal(disk.content);
+        setLocalStatus(syncedAt(message));
+      }
+    },
+    [applyLocal],
+  );
+
+  const saveLocal = useCallback(
+    (path: string): Promise<boolean> => {
+      if (!localSession) return Promise.resolve(true);
+      window.clearTimeout(localTimers.current.get(path));
+      localTimers.current.delete(path);
+      const running = localSaving.current.get(path);
+      if (running) return running;
+      const persist = async () => {
+        const source = localSources.current.get(path);
+        if (!source) return true;
+        while (source.dirty) {
+          const value = source.value;
+          const revision = source.revision;
+          if (localActivePath.current === path)
+            setLocalStatus("ディスクへ保存中");
+          try {
+            const response = await fetch(`${localEndpoint}/file`, {
+              method: "PUT",
+              headers: {
+                "Content-Type": "application/json",
+                "X-Seminar-Token": localSession.token,
+              },
+              body: JSON.stringify({ path, content: value, revision }),
+            });
+            if (response.status === 409) {
+              const latest = await fetch(
+                `${localEndpoint}/file?path=${encodeURIComponent(path)}`,
+                { cache: "no-store" },
+              );
+              if (!latest.ok) throw new Error(`HTTP ${latest.status}`);
+              acceptDisk(path, await latest.json(), "競合: ディスク版を優先");
+              return false;
+            }
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const saved = (await response.json()) as { revision: string };
+            source.revision = saved.revision;
+            source.dirty = source.value !== value;
+            if (!source.dirty && localActivePath.current === path)
+              setLocalStatus(syncedAt("保存済み"));
+          } catch {
+            if (localActivePath.current === path)
+              setLocalStatus("保存失敗: 接続を確認して再試行してください");
+            return false;
+          }
+        }
+        return true;
+      };
+      const pending = persist().finally(() => localSaving.current.delete(path));
+      localSaving.current.set(path, pending);
+      return pending;
+    },
+    [localSession, acceptDisk],
+  );
+
+  const loadLocal = useCallback(
+    async (path: string) => {
+      const generation = ++localGeneration.current;
+      try {
+        const response = await fetch(
+          `${localEndpoint}/file?path=${encodeURIComponent(path)}`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const disk = (await response.json()) as {
+          content: string;
+          revision: string;
+        };
+        if (
+          generation !== localGeneration.current ||
+          localActivePath.current !== path
+        )
+          return;
+        const source = localSources.current.get(path);
+        if (source && source.revision !== disk.revision) {
+          acceptDisk(
+            path,
+            disk,
+            source.dirty ? "競合: ディスク版を優先" : "外部変更を反映",
+          );
+          return;
+        }
+        if (source?.dirty) {
+          applyLocal(source.value);
+          setLocalStatus("未保存");
+          window.clearTimeout(localTimers.current.get(path));
+          localTimers.current.set(
+            path,
+            window.setTimeout(() => {
+              void saveLocal(path);
+            }, 600),
+          );
+          return;
+        }
+        acceptDisk(path, disk, "同期済み");
+      } catch {
+        if (generation === localGeneration.current)
+          setLocalStatus("読み込み失敗: 接続を確認してください");
+      }
+    },
+    [applyLocal, saveLocal, acceptDisk],
+  );
+
+  useEffect(() => {
+    if (!localPath) return;
+    setLocalStatus("ディスクから読み込み中");
+    void loadLocal(localPath);
+    return () => {
+      ++localGeneration.current;
+    };
+  }, [localPath, loadLocal]);
+
+  useEffect(() => {
+    if (!localPath) return;
+    let active = true;
+    const poll = async () => {
+      if (
+        !active ||
+        document.visibilityState === "hidden" ||
+        localSaving.current.has(localPath)
+      )
+        return;
+      try {
+        const response = await fetch(
+          `${localEndpoint}/file?path=${encodeURIComponent(localPath)}`,
+          { cache: "no-store" },
+        );
+        if (!response.ok) throw new Error();
+        const disk = (await response.json()) as {
+          content: string;
+          revision: string;
+        };
+        const source = localSources.current.get(localPath);
+        if (
+          !active ||
+          localActivePath.current !== localPath ||
+          !source ||
+          source.revision === disk.revision
+        )
+          return;
+        acceptDisk(
+          localPath,
+          disk,
+          source.dirty ? "競合: ディスク版を優先" : "外部変更を反映",
+        );
+      } catch {
+        if (active) setLocalStatus("同期失敗: 接続を確認してください");
+      }
+    };
+    const timer = window.setInterval(() => {
+      void poll();
+    }, 3000);
+    const onFocus = () => {
+      void poll();
+    };
+    window.addEventListener("focus", onFocus);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [localPath, acceptDisk]);
+
+  useEffect(() => {
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if ([...localSources.current.values()].some((source) => source.dirty))
+        event.preventDefault();
+    };
+    window.addEventListener("beforeunload", beforeUnload);
+    return () => window.removeEventListener("beforeunload", beforeUnload);
+  }, []);
 
   useEffect(() => {
     compile.current({ tst, cmp, tstDir });
@@ -272,6 +519,7 @@ export const Chip = () => {
         <>
           <div tabIndex={0}>HDL</div>
           <label
+            title="組み込み部品を表示します。オンの間は HDL を編集できません。"
             style={{
               visibility: hasBuiltinChip(state.controls.chipName)
                 ? "visible"
@@ -308,21 +556,67 @@ export const Chip = () => {
         </>
       }
     >
+      {localPath && (
+        <div className="local-sync-banner">
+          <span
+            role="status"
+            aria-live="polite"
+            data-testid="local-sync-status"
+            title={localPath}
+          >
+            ローカル同期 · {localStatus}
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              void saveLocal(localPath);
+            }}
+            disabled={!localSources.current.get(localPath)?.dirty}
+          >
+            保存
+          </button>
+        </div>
+      )}
       <Editor
+        key={localPath ? `${localPath}:${localEditorVersion}` : undefined}
         className="flex-1"
-        value={hdl}
+        value={localPath ? localHdl : hdl}
         error={state.controls.error}
-        onChange={async (source) => {
-          setHdl(source);
+        onChange={async (source, event) => {
+          if (localPath) {
+            if (event?.isFlush) return;
+            const local = localSources.current.get(localPath);
+            if (!local || local.value === source) return;
+            setLocalHdl(source);
+          } else setHdl(source);
           if (!state.controls.usingBuiltin) {
             actions.saveChip(source);
+            if (localPath) {
+              const local = localSources.current.get(localPath);
+              if (local && local.value !== source) {
+                local.value = source;
+                local.dirty = true;
+                setLocalStatus("未保存");
+                window.clearTimeout(localTimers.current.get(localPath));
+                localTimers.current.set(
+                  localPath,
+                  window.setTimeout(() => {
+                    void saveLocal(localPath);
+                  }, 600),
+                );
+              }
+            }
           }
           compile.current(state.controls.usingBuiltin ? {} : { hdl: source });
         }}
         grammar={HDL.parser}
         language={"hdl"}
         path={`${state.controls.project}/${state.controls.chipName}.hdl`}
-        disabled={state.controls.usingBuiltin || state.controls.chipName == ""}
+        disabled={
+          state.controls.usingBuiltin ||
+          state.controls.chipName == "" ||
+          Boolean(localPath && !localSources.current.has(localPath))
+        }
       />
     </Panel>
   );

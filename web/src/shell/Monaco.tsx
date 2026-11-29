@@ -1,6 +1,5 @@
 import MonacoEditor, { type OnMount } from "@monaco-editor/react";
 import { CompilationError, Span } from "@nand2tetris/simulator/languages/base";
-import { Action } from "@nand2tetris/simulator/types";
 import * as monacoT from "monaco-editor";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { AppContext } from "../App.context";
@@ -82,7 +81,7 @@ export const Monaco = ({
   lineNumberTransform,
 }: {
   value: string;
-  onChange: Action<string>;
+  onChange: (value: string, event?: { isFlush?: boolean }) => void;
   onCursorPositionChange?: (index: number) => void;
   language: string;
   path: string;
@@ -262,9 +261,9 @@ export const Monaco = ({
     ]);
   }, [error, language, editorReady]);
 
-  const onValueChange = (v = "") => {
+  const onValueChange = (v = "", event?: { isFlush?: boolean }) => {
     calculateHeight();
-    onChange(v);
+    onChange(v, event);
   };
 
   return (

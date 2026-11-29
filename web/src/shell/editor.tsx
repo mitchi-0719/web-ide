@@ -9,7 +9,6 @@ import { CSSProperties, lazy, Suspense, useContext } from "react";
 import { AppContext } from "../App.context";
 
 import "./editor.scss";
-import { Action } from "@nand2tetris/simulator/types";
 
 const Monaco = lazy(() => import("./Monaco"));
 
@@ -35,7 +34,7 @@ const Textarea = ({
   disabled = false,
 }: {
   value: string;
-  onChange: Action<string>;
+  onChange: (value: string, event?: { isFlush?: boolean }) => void;
   language: string;
   disabled?: boolean;
 }) => {
@@ -85,7 +84,7 @@ export const Editor = ({
   value: string;
   path: string;
   error?: CompilationError;
-  onChange: Action<string>;
+  onChange: (value: string, event?: { isFlush?: boolean }) => void;
   onCursorPositionChange?: (index: number) => void;
   grammar?: Grammar;
   language: string;

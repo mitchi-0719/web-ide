@@ -1,9 +1,11 @@
 import { getCatalogs } from "@lingui/cli/api";
 import { getConfig } from "@lingui/conf";
+import { resolve } from "node:path";
 import { lingui } from "@lingui/vite-plugin";
 import react from "@vitejs/plugin-react-swc";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { createSeminarApi } from "../seminar/local-api.mjs";
 import { linguiSwcPlugin } from "./src/lingui.swc";
 
 // Runs `lingui extract` when the dev server, build, or Vitest starts, so the
@@ -21,6 +23,19 @@ function linguiExtract(): Plugin {
   };
 }
 
+function seminarApi(): Plugin {
+  return {
+    name: "seminar-local-api",
+    apply: "serve",
+    configureServer(server) {
+      const api = createSeminarApi(resolve(server.config.root, ".."));
+      server.middlewares.use((req, res, next) => {
+        api(req, res).then((handled) => { if (!handled) next(); }).catch(next);
+      });
+    },
+  };
+}
+
 export default defineConfig({
   base: "/web-ide/",
   plugins: [
@@ -29,6 +44,7 @@ export default defineConfig({
     }),
     linguiExtract(),
     lingui(),
+    seminarApi(),
     VitePWA({
       // src/service-worker.ts is built to service-worker.js, the URL the CRA
       // build registered, so old installs update into the new worker.

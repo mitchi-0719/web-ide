@@ -174,7 +174,7 @@ function verificationFiles(command, args) {
     if (name === "Board") files.push(join(exerciseDirectory("jack", "Movement"), "Movement.jack"));
     return files;
   }
-  throw new Error("使い方は ./check --help を参照してください。");
+  throw new Error("使い方は README.md の npm コマンド一覧を参照してください。");
 }
 
 async function missingFiles(files) {

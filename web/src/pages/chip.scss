@@ -6,6 +6,32 @@
   ._hdl_panel {
     grid-area: hdl;
     min-height: calc(var(--line-height) * 10rem);
+
+    > main {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .local-sync-banner {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.25rem 0.75rem;
+      border-bottom: solid var(--border-width) var(--card-border-color);
+      font-size: 0.85rem;
+
+      [role="status"] {
+        color: var(--muted-color);
+      }
+
+      button {
+        width: auto;
+        margin: 0;
+        padding: 0.1rem 0.5rem;
+      }
+    }
   }
 
   ._test_panel {
