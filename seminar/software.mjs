@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { mkdtemp, readFile, readdir, rm } from "node:fs/promises";
+import { mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { unwrap } from "@davidsouther/jiffies/result.ts";
@@ -102,9 +102,28 @@ export async function testSoftware(command, name) {
     } else if (command === "syntax") {
       for (let i = 1; i < files.length; i += 3) {
         const [source, tokens, parsed] = files.slice(i, i + 3);
+        let checkedSource = source;
+        if (name === "Square" && basename(source) === "SquareGame.jack") {
+          // The token XML predates three lowercase key handlers, while the
+          // parse XML includes them. Compare each unchanged reference to its
+          // corresponding source variant.
+          const current = await read(source);
+          const handlers = [
+            /\s*if \(key = 113\)\s*\{ let exit = true; \}[^\n]*\n/,
+            /\s*if \(key = 122\)\s*\{ do square\.decSize\(\); \}[^\n]*\n/,
+            /\s*if \(key = 120\)\s*\{ do square\.incSize\(\); \}[^\n]*\n/,
+          ];
+          let original = current;
+          for (const handler of handlers) {
+            if (!handler.test(original)) throw new Error("SquareGame fixture differs from its documented extension");
+            original = original.replace(handler, "\n");
+          }
+          checkedSource = join(scratch, "SquareGame.jack");
+          await writeFile(checkedSource, original);
+        }
         for (const [mode, expected] of [["tokens", tokens], ["parse", parsed]]) {
           const output = join(scratch, `${basename(source, ".jack")}-${mode}.xml`);
-          runStarter(files[0], [mode, resolve(source), output]);
+          runStarter(files[0], [mode, resolve(mode === "tokens" ? checkedSource : source), output]);
           const actualLines = xmlLines(await read(output));
           const expectedLines = xmlLines(await read(expected));
           const mismatch = expectedLines.findIndex((line, index) => actualLines[index] !== line);
