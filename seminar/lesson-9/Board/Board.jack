@@ -22,19 +22,50 @@ class Board {
 
     /** 範囲外または埋まっているセルではtrueを返す。 */
     method boolean blocked(int x, int y) {
-        // TODO: 境界を先に調べてから at を使う。
-        return false;
+        if ((x < 0) | (x > (width - 1))) { return true; }
+        if ((y < 0) | (y > (height - 1))) { return true; }
+        return (at(x, y) = 1);
     }
 
     /** 範囲内の空きセルにブロックを置く。 */
     method void settle(int x, int y) {
-        // TODO: セルを埋める。
+        if (~blocked(x, y)) { let cells[(y * width) + x] = 1; }
         return;
     }
 
     /** 埋まった行をすべて消し、上の行を詰め、消した行数を返す。 */
     method int clearRows() {
-        // TODO: 行ごとに確認し、移動後に同じ行へ来た行も見落とさない。
-        return 0;
+        var int row, column, source, cleared;
+        var boolean full;
+        let row = height - 1;
+        let cleared = 0;
+        while (~(row < 0)) {
+            let column = 0;
+            let full = true;
+            while (column < width) {
+                if (at(column, row) = 0) { let full = false; }
+                let column = column + 1;
+            }
+            if (full) {
+                let source = row;
+                while (source > 0) {
+                    let column = 0;
+                    while (column < width) {
+                        let cells[(source * width) + column] = cells[((source - 1) * width) + column];
+                        let column = column + 1;
+                    }
+                    let source = source - 1;
+                }
+                let column = 0;
+                while (column < width) {
+                    let cells[column] = 0;
+                    let column = column + 1;
+                }
+                let cleared = cleared + 1;
+            } else {
+                let row = row - 1;
+            }
+        }
+        return cleared;
     }
 }
