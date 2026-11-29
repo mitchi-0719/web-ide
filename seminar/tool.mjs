@@ -129,6 +129,14 @@ async function testHdl(hdlFile, testFile, cmpFile, mode, rom) {
         await chip.load({ readFile: async () => rom.contents }, filename);
       };
     }
+    // The official Computer tests inspect the built-in PC state as PC[].
+    // A student HDL PC exposes the same value through CPU.pc instead.
+    if (name === "Computer") {
+      const getVar = test.getVar.bind(test);
+      test.getVar = (variable, offset) => variable === "PC"
+        ? chip.parts.find((part) => part.name === "CPU")?.get("pc")?.busVoltage ?? 0
+        : getVar(variable, offset);
+    }
     test.with(chip).setFileSystem(fs);
     await test.run();
     if (rom && !rom.loaded) throw new Error(`Test must load ${rom.filename} in ROM32K`);
