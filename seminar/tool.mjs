@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process";
 import { readFile, realpath, stat, writeFile } from "node:fs/promises";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { NodeFileSystem } from "@davidsouther/jiffies/fs_node.ts";
 import { unwrap } from "@davidsouther/jiffies/result.ts";
@@ -14,17 +14,11 @@ import { TST } from "@nand2tetris/simulator/languages/tst.js";
 import { loadAsm } from "@nand2tetris/simulator/loader.js";
 import { ChipTest } from "@nand2tetris/simulator/test/chiptst.js";
 import { CPUTest } from "@nand2tetris/simulator/test/cputst.js";
-import { lessons } from "./lessons.mjs";
+import { testJack } from "./jack.mjs";
+import { exerciseDirectory, exerciseName, lessonDirectory, lessons } from "./lessons.mjs";
+import { softwareFiles, testSoftware } from "./software.mjs";
 
 const read = (file) => readFile(file, "utf8");
-const hardware = join("seminar", "hardware");
-const programs = join("seminar", "programs", "lesson-4");
-
-function hardwareLesson(chip) {
-  return Object.keys(lessons).find((number) => lessons[number].checks.some(
-    ([command, name]) => (command === "hdl" && name === chip) || (command === "computer" && chip === "Computer"),
-  ));
-}
 
 async function compareOutput(expectedFile, output) {
   const differences = compare(
@@ -37,12 +31,12 @@ async function compareOutput(expectedFile, output) {
   }
 }
 
-function sourcePath(input, folder, extension) {
+function sourcePath(input, command, extension) {
   if (!input) throw new Error(`Expected a ${extension} source file`);
   const file = input.endsWith(extension) ? input : input + extension;
   if (basename(input) !== input || input.endsWith(extension)) return file;
-  const lesson = folder === hardware ? hardwareLesson(input) : undefined;
-  return lesson ? join(folder, `lesson-${lesson}`, file) : join(folder, file);
+  const directory = exerciseDirectory(command, input);
+  return directory ? join(directory, file) : file;
 }
 
 function hackText(words) {
@@ -83,18 +77,19 @@ async function testHdl(hdlFile, testFile, cmpFile, mode, rom) {
   const dir = await realpath(dirname(resolve(hdlFile)));
   const fs = new NodeFileSystem(dir);
   const dependencies = new Map();
-  const lesson = dirname(dir) === resolve(hardware) ? /^lesson-(\d+)$/.exec(basename(dir))?.[1] : undefined;
-  const earlierDirs = Object.keys(lessons).filter((number) => Number(number) < Number(lesson)).reverse()
-    .map((number) => resolve(hardware, `lesson-${number}`));
-  const dependencyDirs = [dir, ...earlierDirs];
+  const [lessonFolder, exercise, ...subdirs] = relative(resolve("seminar"), dir).split(sep);
+  const lesson = exercise && !subdirs.length ? /^lesson-(\d+)$/.exec(lessonFolder)?.[1] : undefined;
+  const previousLessons = Object.keys(lessons).filter((number) => Number(number) <= Number(lesson)).reverse();
   let dependencyFs = fs;
   if (mode === "isolated") dependencyFs = undefined;
-  else if (mode === "integrated" || earlierDirs.length) {
+  else if (mode === "integrated" || previousLessons.length) {
     dependencyFs = {
       async readFile(path) {
         const part = basename(path, ".hdl");
-        for (const [index, directory] of dependencyDirs.entries()) {
-          const candidate = join(directory, basename(path));
+        const candidates = [...new Set([join(dir, basename(path)), ...previousLessons.map(
+          (number) => resolve(lessonDirectory(number), part, basename(path)),
+        )])];
+        for (const [index, candidate] of candidates.entries()) {
           try {
             const source = await fs.readFile(candidate);
             if (mode === "integrated" && !dependencies.has(part)) {
@@ -103,7 +98,7 @@ async function testHdl(hdlFile, testFile, cmpFile, mode, rom) {
             }
             return source;
           } catch (error) {
-            if (error.code === "ENOENT" && index < dependencyDirs.length - 1) continue;
+            if (error.code === "ENOENT" && index < candidates.length - 1) continue;
             const status = error.code === "ENOENT"
               ? (hasBuiltinChip(part) ? "BUILTIN (fallback)" : "MISSING")
               : `ERROR (${candidate}: ${error.code ?? error.message})`;
@@ -146,16 +141,17 @@ async function testHdl(hdlFile, testFile, cmpFile, mode, rom) {
 function verificationFiles(command, args) {
   if (command === "computer" && [0, 1, 4].includes(args.length)) {
     const [source = "Add", target = "Computer"] = args;
-    const asm = sourcePath(source, programs, ".asm");
-    const hdl = sourcePath(target, hardware, ".hdl");
+    const asm = sourcePath(source, "cpu", ".asm");
+    const hdl = sourcePath(target, "hdl", ".hdl");
     const stem = basename(asm, ".asm");
     const [test = join(dirname(hdl), `Computer${stem}.tst`), cmp = test.replace(/\.tst$/, ".cmp")] = args.slice(2);
     return [asm, hdl, test, cmp];
   }
   if (command === "cpu" && [1, 3].includes(args.length)) {
-    const asm = sourcePath(args[0], programs, ".asm");
-    const defaultTest = resolve(asm) === resolve(programs, "Fill.asm")
-      ? join(programs, "FillAutomatic.tst") : asm.replace(/\.asm$/, ".tst");
+    const asm = sourcePath(args[0], "cpu", ".asm");
+    const fill = sourcePath("Fill", "cpu", ".asm");
+    const defaultTest = resolve(asm) === resolve(fill)
+      ? join(dirname(fill), "FillAutomatic.tst") : asm.replace(/\.asm$/, ".tst");
     const [testFile = defaultTest, cmpFile = testFile.replace(/\.tst$/, ".cmp")] = args.slice(1);
     if (!asm.endsWith(".asm") || !testFile.endsWith(".tst") || !cmpFile.endsWith(".cmp")) {
       throw new Error("Expected .asm, .tst and .cmp files");
@@ -163,12 +159,20 @@ function verificationFiles(command, args) {
     return [asm, testFile, cmpFile];
   }
   if (command === "hdl" && (args.length === 1 || args.length === 3)) {
-    const hdl = sourcePath(args[0], hardware, ".hdl");
+    const hdl = sourcePath(args[0], "hdl", ".hdl");
     const [test = hdl.replace(/\.hdl$/, ".tst"), cmp = test.replace(/\.tst$/, ".cmp")] = args.slice(1);
     if (!hdl.endsWith(".hdl") || !test.endsWith(".tst") || !cmp.endsWith(".cmp")) {
       throw new Error("Expected .hdl, .tst and .cmp files");
     }
     return [hdl, test, cmp];
+  }
+  if (command === "jack" && args.length === 1) {
+    const [name] = args;
+    const directory = exerciseDirectory("jack", name);
+    if (!directory) throw new Error(`Unknown Jack exercise: ${name}`);
+    const files = [name, "Main", "Check"].map((className) => join(directory, `${className}.jack`));
+    if (name === "Board") files.push(join(exerciseDirectory("jack", "Movement"), "Movement.jack"));
+    return files;
   }
   throw new Error("使い方は ./check --help を参照してください。");
 }
@@ -186,9 +190,13 @@ async function missingFiles(files) {
   return missing;
 }
 
-async function runLesson(number, mode) {
-  if (!Object.hasOwn(lessons, number)) throw new Error("授業回は 1〜6 を指定してください。");
-  const { title, checks } = lessons[number];
+async function runLesson(number, mode, exercise) {
+  if (!Object.hasOwn(lessons, number)) {
+    throw new Error(`対応する公式 Project 番号を指定してください（${Object.keys(lessons).join("、")}）。`);
+  }
+  const { title } = lessons[number];
+  const checks = lessons[number].checks.filter((check) => !exercise || exerciseName(check) === exercise);
+  if (!checks.length) throw new Error(`Lesson ${number} に課題 ${exercise} はありません。`);
   console.log(`Lesson ${number}: ${title}`);
   const counts = { PASS: 0, FAIL: 0, SKIP: 0 };
   for (const [command, ...args] of checks) {
@@ -196,20 +204,35 @@ async function runLesson(number, mode) {
     let status = "FAIL";
     let details;
     try {
-      const missing = await missingFiles(verificationFiles(command, args));
-      if (missing.length) {
+      if (command === "pending") {
         status = "SKIP";
-        details = missing.map((file) => `Missing file: ${file}`);
+        details = [args[1]];
+      } else if (["assembler", "vm7", "vm8", "syntax"].includes(command)) {
+        const missing = await missingFiles(await softwareFiles(command, args[0]));
+        if (missing.length) {
+          status = "SKIP";
+          details = missing.map((file) => `Missing file: ${file}`);
+        } else {
+          await testSoftware(command, args[0]);
+          status = "PASS";
+          details = [];
+        }
       } else {
-        const dependencyMode = mode ?? (command === "computer" ? "integrated" : "isolated");
-        const flags = command === "cpu" ? [] : [`--${dependencyMode}`, "--"];
-        // Each test gets its own simulator state, even after a failed chip build.
-        const result = spawnSync(process.execPath, [import.meta.filename, command, ...flags, ...args], { encoding: "utf8" });
-        if (result.error) throw result.error;
-        status = result.status === 0 ? "PASS" : "FAIL";
-        details = `${result.stdout}${result.stderr}`.trim().split("\n")
-          .filter((line) => line && !line.startsWith("PASS "));
-        if (result.signal) details.push(`Test process terminated by ${result.signal}`);
+        const missing = await missingFiles(verificationFiles(command, args));
+        if (missing.length) {
+          status = "SKIP";
+          details = missing.map((file) => `Missing file: ${file}`);
+        } else {
+          const dependencyMode = mode ?? (command === "computer" ? "integrated" : "isolated");
+          const flags = ["hdl", "computer"].includes(command) ? [`--${dependencyMode}`, "--"] : [];
+          // Each test gets its own simulator state, even after a failed chip build.
+          const result = spawnSync(process.execPath, [import.meta.filename, command, ...flags, ...args], { encoding: "utf8" });
+          if (result.error) throw result.error;
+          status = result.status === 0 ? "PASS" : "FAIL";
+          details = `${result.stdout}${result.stderr}`.trim().split("\n")
+            .filter((line) => line && !line.startsWith("PASS "));
+          if (result.signal) details.push(`Test process terminated by ${result.signal}`);
+        }
       }
     } catch (error) {
       details = [error.message];
@@ -241,9 +264,9 @@ async function main([command, ...args]) {
   if (["hdl", "computer", "lesson"].includes(command)) {
     ({ mode, positionals: args } = dependencyOptions(args));
   }
-  if (command === "lesson" && args.length === 1) return runLesson(args[0], mode);
+  if (command === "lesson" && [1, 2].includes(args.length)) return runLesson(args[0], mode, args[1]);
   if (command === "assemble" && [1, 2].includes(args.length)) {
-    const source = sourcePath(args[0], programs, ".asm");
+    const source = sourcePath(args[0], "cpu", ".asm");
     const output = args[1] ?? source.replace(/\.asm$/, ".hack");
     if (!source.endsWith(".asm") || !output.endsWith(".hack")) {
       throw new Error("Expected an .asm input and a .hack output");
@@ -255,7 +278,10 @@ async function main([command, ...args]) {
   }
 
   const files = verificationFiles(command, args);
-  if (command === "computer") {
+  if (command === "jack") {
+    await testJack(files);
+    console.log(`PASS ${args[0]} (Jack VM)`);
+  } else if (command === "computer") {
     const [asm, hdl, test, cmp] = files;
     await testHdl(hdl, test, cmp, mode, {
       filename: `${basename(asm, ".asm")}.hack`,

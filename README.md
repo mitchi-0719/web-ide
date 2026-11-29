@@ -16,68 +16,84 @@ Java、ブラウザの起動、グローバルインストールは不要。依�
 
 ## 授業回と検証コマンド
 
-| 回 | 作業フォルダ | 実装課題 | 一括検証 |
-| --- | --- | --- | --- |
-| 1 | [`seminar/hardware/lesson-1/`](seminar/hardware/lesson-1) | Not、And、Or、Xor、Mux、DMux、Not16、And16、Or16、Mux16、Or8Way、Mux4Way16、Mux8Way16、DMux4Way、DMux8Way | `./check lesson 1` |
-| 2 | [`seminar/hardware/lesson-2/`](seminar/hardware/lesson-2) | HalfAdder、FullAdder、Add16、Inc16、ALU | `./check lesson 2` |
-| 3 | [`seminar/hardware/lesson-3/`](seminar/hardware/lesson-3) | Bit、Register、PC、RAM8、RAM64、RAM512、RAM4K、RAM16K | `./check lesson 3` |
-| 4 | [`seminar/programs/lesson-4/`](seminar/programs/lesson-4) | `Mult.asm`、`Fill.asm`（動作確認用の `Add.asm` も同梱） | `./check lesson 4` |
-| 5 | [`seminar/hardware/lesson-5/`](seminar/hardware/lesson-5) | CPU | `./check lesson 5` |
-| 6 | [`seminar/hardware/lesson-6/`](seminar/hardware/lesson-6) | Memory、Computer | `./check lesson 6` |
+ディレクトリ名の `lesson-N` と `./check lesson N` の数字は、公式 Nand2Tetris の **Project 番号**。ゼミで扱う順番は次の表の「授業回」を参照する。課題ごとにソースとテストをまとめている。例えば `seminar/lesson-1/Or/` には `Or.hdl`、`Or.tst`、`Or.cmp` がある。
 
-Web IDE の Project 1〜5 にある実装課題のスターターを収録している。Nand、DFF、ROM32K、Screen、Keyboard、ARegister、DRegister は組み込み部品を利用できる。 第6回の公式 Computer テストは RAM の番地を直接参照するため、この回には組み込み RAM16K を指定する Web IDE の HDL も同梱している。第3回の `RAM16K.hdl` が実装課題。
+| 公式 Project | 授業回 | 作業フォルダ | 主な課題 | 一括検証 |
+| --- | --- | --- | --- | --- |
+| 1 | 第1回 | [`seminar/lesson-1/`](seminar/lesson-1) | 論理ゲート | `./check lesson 1` |
+| 2 | 第1回 | [`seminar/lesson-2/`](seminar/lesson-2) | 加算器・ALU | `./check lesson 2` |
+| 3 | 第2回 | [`seminar/lesson-3/`](seminar/lesson-3) | Bit・レジスタ・RAM・PC | `./check lesson 3` |
+| 4 | 第3回 | [`seminar/lesson-4/`](seminar/lesson-4) | Hack ASM。ゼミ用の `KeyPixel` と `Add` も同梱 | `./check lesson 4` |
+| 5 | 第4回 | [`seminar/lesson-5/`](seminar/lesson-5) | CPU・Memory・Computer。組み上げたマシンで `Add.asm` を動かす | `./check lesson 5` |
+| 6 | 実演 | [`seminar/lesson-6/`](seminar/lesson-6) | アセンブラ。公式の7入力 | `./check lesson 6` |
+| 7 | 実演 | [`seminar/lesson-7/`](seminar/lesson-7) | VM変換器 I。公式の5テスト | `./check lesson 7` |
+| 8 | 実演 | [`seminar/lesson-8/`](seminar/lesson-8) | VM変換器 II。公式の6テスト | `./check lesson 8` |
+| 9 | 第5・6回 | [`seminar/lesson-9/`](seminar/lesson-9) | Jack で左右移動・落下・衝突・着地・行消去 | `./check lesson 9` |
+| 10 | 対象外 | [`seminar/lesson-10/`](seminar/lesson-10) | Jack の字句解析器・構文解析器。公式の3入力群 | `./check lesson 10` |
+| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `./check lesson 11`（検証器未対応） |
+| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `./check lesson 12`（検証器未対応） |
 
-一括検証の既定は HDL の単体検証。第6回の `Memory` は単体で確認し、`Computer` は第4回の `Add.asm` を使って統合検証する。第4回の `Fill` は `FillAutomatic.tst`・`FillAutomatic.cmp` で自動検証する。各回の検証対象と HDL の短い名前の割り当ては [`seminar/lessons.mjs`](seminar/lessons.mjs) の `checks` で管理する。
+全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力や未実装スターターを保管している。Project 6〜8・10 は Node.js 製の課題スターターを使い、公式入力と期待出力で検証する。Project 11・12 の CLI 検証は未対応で、`SKIP` と終了コード `1` を返す。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
 
-公式の `Memory.tst` が要求するキー入力は `./check` が注入する。キーボードの出力が正しく接続されていない場合は、入力待ちを打ち切って失敗を報告する。
-
-### 単体検証と統合検証
+公式の配布物は [nand2tetris/projects](https://github.com/nand2tetris/projects) から取得し、原本を変えずに配置した。Project 9 の公式サンプルは [`seminar/lesson-9/official-examples/`](seminar/lesson-9/official-examples) にあり、ゲーム課題の解答には含まれない。ライセンスは [`seminar/OFFICIAL-PROJECTS-LICENSE`](seminar/OFFICIAL-PROJECTS-LICENSE)。各 Project の実装方法と課題の入口は、その課題フォルダの `README.md` に記載している。
 
 ```sh
-./check ALU --isolated       # ALU.hdl を読み、依存部品に組み込み実装を使う
-./check ALU --integrated     # 自作依存部品を優先し、読み込み元を表示
-./check lesson 2 --isolated
-./check lesson 2 --integrated
-./check computer Add --isolated
-./check computer Add --integrated
+./check lesson 1 Or
+./check lesson 3 PC --isolated
+./check lesson 4 KeyPixel
+./check lesson 5 Computer --integrated
+./check lesson 9 Movement
+./check lesson 9 Board
+./check lesson 6 Max
+./check lesson 7 SimpleAdd
+./check lesson 8 NestedCall
+./check lesson 10 ArrayTest
 ```
 
-- 単体検証では対象の HDL を読み、依存部品には組み込み実装を使う。同じフォルダの未完成 HDL があっても対象だけを確認できる。組み込み実装がない自作依存部品が必要なときは統合検証を使う。
-- 統合検証では、対象と同じフォルダを最初に探し、ゼミの HDL なら前の授業回のフォルダも新しい回から順に探す。例えば第6回の `Computer.hdl` は第5回の `CPU.hdl` を利用できる。ファイルが見つからない部品は、組み込み実装があればそちらを使う。存在する未完成の HDL も読み込むため、依存部品が原因でテストが失敗することがある。出力の `DEP` 行は、ローカル HDL の参照先ごとに `LOCAL (パス)`、`BUILTIN (fallback)`、`BUILTIN (パス)`（ファイル内の明示指定）、`MISSING`、または読み込みエラーを示す。
-- フラグなしの個別 HDL 検証と `./check computer Add` は従来どおり自作の依存部品を優先する。第4回は常に CPU エミュレータで ASM を実行する。
-
-### 結果の読み方
-
-- `PASS` は期待出力との一致、`FAIL` は出力不一致や解析・実行エラー。出力不一致では最初にずれた行・列と期待値・実際の値を表示する。
-- 一括検証の `SKIP` は必要なソース、`.tst`、`.cmp` の欠落。理由とファイル名を表示し、後続のテストも実行する。
-- 一括検証の末尾には `Passed`、`Failed`、`Skipped` と `Result` を表示する。全件合格で終了コード `0`、`FAIL` または `SKIP` があれば `1`。配布直後の未実装 HDL は失敗する。
-
-### ファイルの指定と ASM の変換
-
-名前だけで指定すると、HDL は対応する授業回のフォルダ、ASM は `seminar/programs/lesson-4/` を参照する。HDL と CPU エミュレータの検証では、既定でソースと同名の `.tst`・`.cmp` を使う。別名の場合はテストと期待値のパスを両方指定する。第5回で `DRegister` を使わない実装には、公式の代替テスト `CPU-external` がある。
+### HDL と ASM の個別検証
 
 ```sh
-./check RAM16K --isolated
-./check cpu Mult
+./check And --isolated
+./check ALU --integrated
+./check cpu Add
 ./check cpu Fill
-./check CPU seminar/hardware/lesson-5/CPU-external.tst seminar/hardware/lesson-5/CPU-external.cmp --isolated
-./check cpu path/to/source.asm path/to/source.tst path/to/expected.cmp
-./check assemble Add  # seminar/programs/lesson-4/Add.hack を生成
+./check assemble Add  # seminar/lesson-4/Add/Add.hack を生成
+./check computer Add
+```
+
+- `--isolated` は対象の HDL と組み込みの依存部品で検証する。一括検証の HDL 課題は既定で単体検証を行う。
+- `--integrated` は対象のフォルダから探し、同じ Project の別課題、番号の小さい Project の順に自作 HDL を探す。`DEP` に読み込んだパスや組み込みへのフォールバックを表示する。フラグなしの個別 HDL 検証も自作部品を優先する。一括検証の `Computer` は既定で統合検証する。
+- `./check cpu Fill` は公式の `FillAutomatic.tst` と `FillAutomatic.cmp` を使う。 `Memory.tst` が要求するキー入力は `./check` が与える。 `Computer` の公式テストでは、RAM の番地を直接参照するため、同じ課題フォルダにある組み込み `RAM16K.hdl` を優先する。
+- 名前だけでソースを指定すると該当する課題フォルダを参照する。別のテストを使う場合は `.tst` と `.cmp` の両方のパスを渡す。
+
+```sh
+./check CPU seminar/lesson-5/CPU/CPU-external.tst seminar/lesson-5/CPU/CPU-external.cmp --isolated
+./check Computer seminar/lesson-5/Computer/ComputerMax.tst seminar/lesson-5/Computer/ComputerMax.cmp --integrated
 ./check computer path/to/source.asm path/to/Computer.hdl path/to/test.tst path/to/expected.cmp
 ```
 
-`./check computer Foo` は `seminar/programs/lesson-4/Foo.asm` と `seminar/hardware/lesson-6/` 内の `Computer.hdl`、`ComputerFoo.tst`、`ComputerFoo.cmp` を使う。テストには `ROM32K load Foo.hack` を指定する。変換した機械語は直接 ROM に渡すので、既存の `.hack` は上書きされない。CPU エミュレータ用テストでクロックを進める命令は `ticktock`。
+`./check computer Add` は `Add.asm` をメモリ内で機械語に変換し、`ComputerAdd.tst` の `ROM32K load Add.hack` で ROM に読み込む。別のプログラムを指定すると、既定で `Computer<プログラム名>.tst` と対応する `.cmp` を探す。
 
-第6回には公式の `Max.hack` と `Rect.hack` も同梱している。対応する Computer テストで追加検証できる。
+### Jack のゲームを検証して遊ぶ
 
-```sh
-./check Computer seminar/hardware/lesson-6/ComputerMax.tst seminar/hardware/lesson-6/ComputerMax.cmp --integrated
-./check Computer seminar/hardware/lesson-6/ComputerRect.tst seminar/hardware/lesson-6/ComputerRect.cmp --integrated
-```
+第5回は `Movement.jack`、第6回は `Board.jack` を編集する。`./check lesson 9` は両方の課題をコンパイルし、組み込み OS を使って VM 上でそれぞれの `Check.jack` を実行する。失敗したケース番号の内容は `Check.jack` のコメントで確認できる。
+
+画面で動かすときは、Web IDE の Jack エディターで、次のファイルを一つのプロジェクトに読み込んで実行する。
+
+- 第5回は `lesson-9/Movement/` の `Main.jack` と `Movement.jack`。
+- 第6回は `lesson-9/Board/` の `Main.jack` と `Board.jack`、第5回で実装した `Movement.jack`。
+
+Web IDE のキーボード入力を有効にし、左右の矢印キーで移動、Q キーで終了する。 `Check.jack` は移動と盤面のルールを検証する。画面表示とキー操作は Web IDE で確認する。
+
+### 結果の読み方
+
+- `PASS` は期待どおりの動作。 `FAIL` では出力の最初の不一致やコンパイルエラーを表示する。
+- 必須ファイルが欠けていると、一括検証では理由とファイル名を添えて `SKIP` と表示する。
+- 一括検証は失敗しても残りを実行する。全件合格で終了コード `0`、`FAIL` または `SKIP` があれば `1`。配布直後は未実装の課題が `FAIL` になる。
 
 ### Codex・Claude Code での利用例
 
-> `ALU.hdl` の入出力仕様と公式テストを確認し、`./check ALU --isolated` を実行して。失敗したら最初の不一致を説明し、必要な修正は `ALU.hdl` に限定して。次に `./check lesson 2 --integrated` で、結果の集計と組み込み部品にフォールバックした箇所を報告して。
+> `seminar/lesson-1/Or/Or.hdl` の入出力仕様と公式テストを確認し、`./check lesson 1 Or --isolated` を実行して。失敗したら最初の不一致を説明し、必要な修正は `Or.hdl` に限定して。
 
 ## ツール自体の動作確認
 

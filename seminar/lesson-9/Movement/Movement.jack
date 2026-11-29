@@ -1,0 +1,13 @@
+class Movement {
+    /** 左キー130、右キー132に応じて1列動く。列の範囲は0からwidth-1。 */
+    function int move(int x, int key, int width) {
+        // TODO: 左右に動かす。端を越える入力とそれ以外のキーは無視する。
+        return x;
+    }
+
+    /** 1フレームの落下で行番号を1増やす。 */
+    function int fall(int y) {
+        // TODO: 次の行番号を返す。
+        return y;
+    }
+}

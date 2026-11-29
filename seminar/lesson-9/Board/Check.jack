@@ -1,0 +1,26 @@
+class Check {
+    function int run() {
+        var Board board;
+        let board = Board.new(3, 4);
+        if (~board.blocked(-1, 0)) { return 1; }  // 左端の外
+        if (~board.blocked(3, 0)) { return 2; }   // 右端の外
+        if (~board.blocked(0, 4)) { return 3; }   // 底の外
+        if (~board.blocked(0, -1)) { return 4; }  // 上端の外
+        if (board.blocked(1, 1)) { return 5; }    // 空きセル
+        do board.settle(1, 1);
+        if (~board.blocked(1, 1)) { return 6; }   // 着地済みセル
+        if (~(board.clearRows() = 0)) { return 7; } // 部分行は消さない
+
+        do board.settle(0, 2);
+        do board.settle(1, 2);
+        do board.settle(2, 2);
+        do board.settle(0, 3);
+        do board.settle(1, 3);
+        do board.settle(2, 3);
+        if (~(board.clearRows() = 2)) { return 8; } // 隣り合う満杯の行
+        if (~(board.at(1, 3) = 1)) { return 9; }   // 上のセルが下に詰まる
+        if (~(board.at(1, 1) = 0)) { return 10; }  // 元のセルは空
+        if (~(board.at(1, 0) = 0)) { return 11; }  // 最上段は空
+        return 0;
+    }
+}

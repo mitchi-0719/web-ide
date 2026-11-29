@@ -4,3 +4,8 @@
 *.pdf binary
 *.png binary
 *.ttf binary
+
+# Keep the official project fixtures byte-for-byte, including CRLF and spacing.
+seminar/lesson-*/**/fixtures/** -text -eol
+seminar/lesson-9/official-examples/** -text -eol
+seminar/lesson-12/*/*.jack -text -eol

@@ -1,0 +1,40 @@
+class Board {
+    field int width, height;
+    field Array cells;
+
+    constructor Board new(int columns, int rows) {
+        var int index;
+        let width = columns;
+        let height = rows;
+        let cells = Array.new(width * height);
+        let index = 0;
+        while (index < (width * height)) {
+            let cells[index] = 0;
+            let index = index + 1;
+        }
+        return this;
+    }
+
+    /** 範囲内のセルを読み取る。0は空、1はブロック。 */
+    method int at(int x, int y) {
+        return cells[(y * width) + x];
+    }
+
+    /** 範囲外または埋まっているセルではtrueを返す。 */
+    method boolean blocked(int x, int y) {
+        // TODO: 境界を先に調べてから at を使う。
+        return false;
+    }
+
+    /** 範囲内の空きセルにブロックを置く。 */
+    method void settle(int x, int y) {
+        // TODO: セルを埋める。
+        return;
+    }
+
+    /** 埋まった行をすべて消し、上の行を詰め、消した行数を返す。 */
+    method int clearRows() {
+        // TODO: 行ごとに確認し、移動後に同じ行へ来た行も見落とさない。
+        return 0;
+    }
+}

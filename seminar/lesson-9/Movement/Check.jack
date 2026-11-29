@@ -1,0 +1,11 @@
+class Check {
+    function int run() {
+        if (~(Movement.move(3, 130, 8) = 2)) { return 1; } // 左へ移動
+        if (~(Movement.move(3, 132, 8) = 4)) { return 2; } // 右へ移動
+        if (~(Movement.move(0, 130, 8) = 0)) { return 3; } // 左端
+        if (~(Movement.move(7, 132, 8) = 7)) { return 4; } // 右端
+        if (~(Movement.move(3, 0, 8) = 3)) { return 5; }   // 入力なし
+        if (~(Movement.fall(5) = 6)) { return 6; }          // 一段落下
+        return 0;
+    }
+}

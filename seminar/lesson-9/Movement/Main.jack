@@ -1,0 +1,23 @@
+class Main {
+    function void main() {
+        var int x, y, left, top, key;
+        let x = 3;
+        let y = 0;
+        do Screen.clearScreen();
+        while (true) {
+            let left = 64 + (x * 12);
+            let top = 16 + (y * 12);
+            do Screen.setColor(true);
+            do Screen.drawRectangle(left, top, left + 10, top + 10);
+            do Sys.wait(70);
+            do Screen.setColor(false);
+            do Screen.drawRectangle(left, top, left + 10, top + 10);
+            let key = Keyboard.keyPressed();
+            if ((key = 81) | (key = 113)) { return; }
+            let x = Movement.move(x, key, 8);
+            let y = Movement.fall(y);
+            if (y = 12) { let y = 0; }
+        }
+        return;
+    }
+}
