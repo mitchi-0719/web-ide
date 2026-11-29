@@ -41,5 +41,19 @@ CHIP ALU {
         ng;      // if (out < 0)  equals 1, else 0
 
     PARTS:
-    //// Replace this comment with your code.
+    Mux16(a=x, b=false, sel=zx, out=xZero);
+    Not16(in=xZero, out=xNeg);
+    Mux16(a=xZero, b=xNeg, sel=nx, out=xProcessed);
+    Mux16(a=y, b=false, sel=zy, out=yZero);
+    Not16(in=yZero, out=yNeg);
+    Mux16(a=yZero, b=yNeg, sel=ny, out=yProcessed);
+    And16(a=xProcessed, b=yProcessed, out=andResult);
+    Add16(a=xProcessed, b=yProcessed, out=addResult);
+    Mux16(a=andResult, b=addResult, sel=f, out=raw);
+    Not16(in=raw, out=rawNeg);
+    Mux16(a=raw, b=rawNeg, sel=no, out=out, out[0..7]=low, out[8..15]=high, out[15]=ng);
+    Or8Way(in=low, out=lowAny);
+    Or8Way(in=high, out=highAny);
+    Or(a=lowAny, b=highAny, out=any);
+    Not(in=any, out=zr);
 }
