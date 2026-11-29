@@ -7,7 +7,7 @@
 - Hack ASMは `npm run cpu -- Add` で検証する。ROM用の機械語は `npm run assemble -- Add` で生成する。
 - 自作ComputerでASMを検証するときは `npm run computer -- Add`。既定では `ComputerAdd.tst` と `ComputerAdd.cmp` を使う。
 - `npm run hdl -- And` と `npm run computer -- Add` は対象の課題フォルダ、同じ Project の別課題、番号の小さい Project の順で自作部品を優先する。`--integrated` を付けると依存部品の読み込み元も表示する。公式の期待値やシミュレータを変えて課題を合格させない。
-- 一括検証の `npm run lesson -- N` は公式 Project 番号（1〜12）を取る。既定では HDL の単体検証を行い、Project 5 の Computer は統合検証を行う。`FAIL` と必須ファイル欠落・検証器未対応による `SKIP` は終了コード1。課題だけを確認するには `npm run lesson -- 1 Or`。Project 6〜8 は自作翻訳器の出力を公式入力・期待結果で検証し、Project 9 は Jack を VM で実行し、Project 10 は生成XMLを公式結果と比較する。Project 11・12 は課題スターターを収録済みだがCLI検証は未対応。対象一覧は `seminar/lessons.mjs` にある。
+- 一括検証の `npm run lesson -- N` は公式 Project 番号（1〜12）を取る。既定では HDL の単体検証を行い、Project 5 の Computer は統合検証を行う。`FAIL` と必須ファイル欠落による `SKIP` は終了コード1。課題だけを確認するには `npm run lesson -- 1 Or`。Project 6〜8 は自作翻訳器の出力を公式入力・期待結果で検証し、Project 9 は Jack を VM で実行し、Project 10 は生成XMLを公式結果と比較する。Project 11 は VM 出力を構文・実行検証し、Project 12 は自作 OS を統合実行する。対象一覧は `seminar/lessons.mjs` にある。
 - 配布ツールを変更した場合は `npm run verify`。個別課題の変更では対象の公式テストを実行する。追加の検証が必要なら独立したテストを作る。
 - Web 画面と CLI を併用するときも、AI は `seminar/` のファイルを直接編集し、`npm run lesson -- N 課題名` で検証する。同時編集の競合ではディスク上の `seminar/` が優先され、ブラウザの未保存編集は破棄される。
 - 上流のコードを変更するときは [DEVELOPMENT.md](DEVELOPMENT.md) に従う。フォーマット、型検査、テストはnpmスクリプト経由で実行し、生成済みの `build/`・`dist/` は直接編集しない。

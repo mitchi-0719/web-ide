@@ -60,10 +60,12 @@ CLI だけで進める場合も、以下の npm scripts を使う。引数を渡
 | 8 | 実演 | [`seminar/lesson-8/`](seminar/lesson-8) | VM変換器 II。公式の6テスト | `npm run lesson -- 8` |
 | 9 | 第5・6回 | [`seminar/lesson-9/`](seminar/lesson-9) | Jack で左右移動・落下・衝突・着地・行消去 | `npm run lesson -- 9` |
 | 10 | 対象外 | [`seminar/lesson-10/`](seminar/lesson-10) | Jack の字句解析器・構文解析器。公式の3入力群 | `npm run lesson -- 10` |
-| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `npm run lesson -- 11`（検証器未対応） |
-| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `npm run lesson -- 12`（検証器未対応） |
+| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `npm run lesson -- 11` |
+| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `npm run lesson -- 12` |
 
-全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力や未実装スターターを保管している。Project 6〜8・10 は Node.js 製の課題スターターを使い、公式入力と期待出力で検証する。Project 11・12 の CLI 検証は未対応で、`SKIP` と終了コード `1` を返す。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
+全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力を保管している。Project 6〜8・10 は公式入力と期待出力で検証する。Project 11 は生成 VM の構文と実行を確認する。対話入力が必要な Average はコンパイルと VM 構文の確認まで行う。Project 12 は自作 OS をまとめて VM で実行し、Math・Array・Memory は公式の `.cmp` とも照合する。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
+
+解答ブランチ `solution/lesson-N` は Project 1 から N までの実装を含む。`solution/all` は全 Project の実装を含む。`main` は演習用のスターターとして使える。
 
 公式の配布物は [nand2tetris/projects](https://github.com/nand2tetris/projects) から取得し、原本を変えずに配置した。Project 9 の公式サンプルは [`seminar/lesson-9/official-examples/`](seminar/lesson-9/official-examples) にあり、ゲーム課題の解答には含まれない。ライセンスは [`seminar/OFFICIAL-PROJECTS-LICENSE`](seminar/OFFICIAL-PROJECTS-LICENSE)。各 Project の実装方法と課題の入口は、その課題フォルダの `README.md` に記載している。
 
@@ -78,6 +80,8 @@ npm run lesson -- 6 Max
 npm run lesson -- 7 SimpleAdd
 npm run lesson -- 8 NestedCall
 npm run lesson -- 10 ArrayTest
+npm run lesson -- 11 Seven
+npm run lesson -- 12 Math
 ```
 
 ### HDL と ASM の個別検証

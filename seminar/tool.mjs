@@ -215,7 +215,7 @@ async function runLesson(number, mode, exercise) {
       if (command === "pending") {
         status = "SKIP";
         details = [args[1]];
-      } else if (["assembler", "vm7", "vm8", "syntax", "compiler"].includes(command)) {
+      } else if (["assembler", "vm7", "vm8", "syntax", "compiler", "os"].includes(command)) {
         const missing = await missingFiles(await softwareFiles(command, args[0]));
         if (missing.length) {
           status = "SKIP";
