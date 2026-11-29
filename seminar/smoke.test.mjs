@@ -188,6 +188,22 @@ test("Jack exercises compile and execute their checks with the built-in OS", asy
   await cp(join(import.meta.dirname, "lesson-9", "Movement"), movement, { recursive: true });
   await cp(join(import.meta.dirname, "lesson-9", "Board"), board, { recursive: true });
 
+  const completed = runAt(dir, "lesson", "9");
+  assert.equal(completed.status, 0, completed.stdout + completed.stderr);
+  assert.match(completed.stdout, /PASS  Movement[\s\S]+PASS  Board/);
+
+  await writeFile(join(movement, "Movement.jack"), `class Movement {
+    function int move(int x, int key, int width) { return x; }
+    function int fall(int y) { return y; }
+  }`);
+  await writeFile(join(board, "Board.jack"), `class Board {
+    constructor Board new(int columns, int rows) { return this; }
+    method int at(int x, int y) { return 0; }
+    method boolean blocked(int x, int y) { return false; }
+    method void settle(int x, int y) { return; }
+    method int clearRows() { return 0; }
+  }`);
+
   const unfinished = runAt(dir, "lesson", "9", "Movement");
   assert.equal(unfinished.status, 1, unfinished.stdout + unfinished.stderr);
   assert.match(unfinished.stdout, /Check\.jack のケース 1/);
