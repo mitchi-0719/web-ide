@@ -29,3 +29,5 @@ yarn-error.log*
 docs
 .tmp
 .worktrees
+
+.seminar-game/
