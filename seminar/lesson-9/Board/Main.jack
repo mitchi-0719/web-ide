@@ -1,61 +1,28 @@
 class Main {
     function void main() {
-        var Board board;
-        var int x, y, nextX, nextY, key;
-        var boolean running;
-        let board = Board.new(8, 12);
-        let x = 3;
-        let y = 0;
-        let running = true;
-        while (running) {
-            do Main.draw(board, x, y);
-            do Sys.wait(70);
+        var Game game;
+        var int key, lastKey, ticks, delay;
+        let game = Game.new();
+        let lastKey = 0;
+        let ticks = 0;
+        while (game.isRunning()) {
+            do game.render();
+            do Sys.wait(45);
             let key = Keyboard.keyPressed();
             if ((key = 81) | (key = 113)) { return; }
-            let nextX = Movement.move(x, key, 8);
-            if (~board.blocked(nextX, y)) { let x = nextX; }
-            let nextY = Movement.fall(y);
-            // Keep the unfinished starter inside the valid board.
-            if ((nextY = 12) | board.blocked(x, nextY)) {
-                do board.settle(x, y);
-                do board.clearRows();
-                let x = 3;
-                let y = 0;
-                let running = ~board.blocked(x, y);
-            } else {
-                let y = nextY;
-            }
+            if (key = 130) { do game.move(-1); }
+            if (key = 132) { do game.move(1); }
+            if ((key = 131) & (~(lastKey = 131))) { do game.rotate(); }
+            if (key = 133) { do game.fall(); let ticks = 0; }
+            if ((key = 32) & (~(lastKey = 32))) { do game.hardDrop(); let ticks = 0; }
+            let lastKey = key;
+            do game.stir();
+            let ticks = ticks + 1;
+            let delay = 8 - (game.getLines() / 4);
+            if (delay < 2) { let delay = 2; }
+            if (~(ticks < delay)) { do game.fall(); let ticks = 0; }
         }
-        do Output.moveCursor(2, 28);
-        do Output.printString("Game over");
-        return;
-    }
-
-    function void draw(Board board, int x, int y) {
-        var int column, row;
-        do Screen.clearScreen();
-        do Screen.setColor(true);
-        do Screen.drawRectangle(60, 12, 62, 161);
-        do Screen.drawRectangle(160, 12, 162, 161);
-        do Screen.drawRectangle(60, 160, 162, 162);
-        let row = 0;
-        while (row < 12) {
-            let column = 0;
-            while (column < 8) {
-                if (board.at(column, row) = 1) { do Main.cell(column, row); }
-                let column = column + 1;
-            }
-            let row = row + 1;
-        }
-        do Main.cell(x, y);
-        return;
-    }
-
-    function void cell(int x, int y) {
-        var int left, top;
-        let left = 64 + (x * 12);
-        let top = 16 + (y * 12);
-        do Screen.drawRectangle(left, top, left + 10, top + 10);
+        do game.render();
         return;
     }
 }
