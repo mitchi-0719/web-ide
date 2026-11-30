@@ -16,7 +16,7 @@ Java、ブラウザの起動、グローバルインストールは不要。依�
 
 ### ブラウザで課題を編集する
 
-初回セットアップ後、リポジトリのルートで次を実行し、表示された URL の末尾に `chip` を付けて開く。通常は `http://localhost:5173/web-ide/chip`（`#close` が付いていても同じ画面）。ポートが使用中なら表示された別のポートを使う。
+初回セットアップ後、リポジトリのルートで次を実行し、表示された URL を開く。通常は `http://localhost:5173/web-ide/`。HDL は `/chip`、ASM は `/asm`、Jack は `/compiler` を開く。ポートが使用中なら表示された別のポートを使う。
 
 ```sh
 npm run web
@@ -24,11 +24,19 @@ npm run web
 
 Windows の PowerShell でも同じ `npm run web` を使う。WSL では WSL 側のリポジトリで `npm run setup` と `npm run web` を実行し、Windows 側のブラウザから表示された localhost のアドレスを開く。WSL の localhost 転送が使えない環境ではこの方法で接続できないため、WSL のネットワーク設定を確認する。ブラウザ固有のフォルダアクセス API は使わず、Mac・Windows の Chrome、Safari、Zen、Dia などから同じローカル HTTP ページを開く構成にしている。
 
-通常の Hardware Simulator で Project 1・2・3・5 の HDL を選ぶと、対応する `seminar/lesson-N/課題名/課題名.hdl` を読み込む。編集は約0.6秒後にディスクへ自動保存され、CLI や AI エージェントによる変更は、画面に戻ったとき、または表示中なら約3秒以内に読み込む。HDL エディタ上の小さな状態表示には、最後に同期した時刻が出る。回路表示・ピン操作・テスト実行は従来の Web IDE と同じ画面で使える。
+各画面で `seminar/` の課題を選ぶと、次の実ファイルを直接開く。教材をコピーする操作は不要。
 
-自動同期は常時有効で、隣の **保存** ボタンからも手動保存できる。ブラウザとディスクを同時に編集して競合した場合は、`seminar/` のディスク版を優先して画面へ反映し、「競合: ディスク版を優先」と時刻を表示する。未保存のブラウザ側の編集は破棄される。**Builtin** は別のスイッチで、オンにすると組み込み部品を表示して HDL エディタを読み取り専用にする。課題を書くときは Builtin をオフにする。
+| 画面 | 同期するファイル | 選び方 |
+| --- | --- | --- |
+| Hardware Simulator (`/chip`) | Project 1・2・3・5 の HDL | Project と Chip を選ぶ |
+| Assembler (`/asm`) | Project 4 の ASM | Source 欄で課題を選ぶ |
+| Jack Compiler (`/compiler`) | Project 9・12 の Jack | Source 欄で課題を選ぶ。`9/Board` は `Movement.jack` も自動で開く |
 
-この同期は **ローカル開発サーバーの Hardware Simulator にある HDL ファイル** に限る。公開版 Web IDE や、Assembly・CPU・Jack など別の画面は従来のブラウザ内ファイルを使う。公式テストでの最終確認は `npm run lesson -- N 課題名` で行う。ブラウザのフォルダ選択機能で別の作業フォルダを開いている間は、そのフォルダを優先し、ゼミの自動同期は止まる。
+編集は約0.6秒後にディスクへ自動保存され、CLI や AI エージェントによる変更は、画面に戻ったとき、または表示中なら約3秒以内に読み込む。小さな状態表示に保存・同期の時刻が出る。保存ボタンでも即時保存できる。ブラウザとディスクを同時に編集して競合した場合は、`seminar/` のディスク版が優先され、ブラウザの未保存編集は破棄される。
+
+HDL の **Builtin** は別のスイッチで、オンにすると組み込み部品を表示してエディタを読み取り専用にする。課題を書くときは Builtin をオフにする。
+
+同期するのは **ローカル開発サーバーの HDL・ASM・Jack ソース**。Project 6〜8・10〜11 の `.mjs` は CLI で編集する。公開版 Web IDE、CPU・VM 実行画面、手動で開いた別のファイル・フォルダには同期しない。公式テストでの最終確認は `npm run lesson -- N 課題名` で行う。ブラウザで別の作業フォルダを開いている間は、そのフォルダを優先する。
 
 CLI だけで進める場合も、以下の npm scripts を使う。引数を渡すときはスクリプト名の後に `--` を入れる。例えば `npm run lesson -- 1`。Mac・Windows・WSL で同じコマンドを使える。
 
@@ -58,12 +66,14 @@ CLI だけで進める場合も、以下の npm scripts を使う。引数を渡
 | 6 | 実演 | [`seminar/lesson-6/`](seminar/lesson-6) | アセンブラ。公式の7入力 | `npm run lesson -- 6` |
 | 7 | 実演 | [`seminar/lesson-7/`](seminar/lesson-7) | VM変換器 I。公式の5テスト | `npm run lesson -- 7` |
 | 8 | 実演 | [`seminar/lesson-8/`](seminar/lesson-8) | VM変換器 II。公式の6テスト | `npm run lesson -- 8` |
-| 9 | 第5・6回 | [`seminar/lesson-9/`](seminar/lesson-9) | Jack で左右移動・落下・衝突・着地・行消去 | `npm run lesson -- 9` |
+| 9 | 第5・6回 | [`seminar/lesson-9/`](seminar/lesson-9) | Jack のテトリス。7種類のピース、回転、行消去、得点 | `npm run lesson -- 9` |
 | 10 | 対象外 | [`seminar/lesson-10/`](seminar/lesson-10) | Jack の字句解析器・構文解析器。公式の3入力群 | `npm run lesson -- 10` |
-| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `npm run lesson -- 11`（検証器未対応） |
-| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `npm run lesson -- 12`（検証器未対応） |
+| 11 | 対象外 | [`seminar/lesson-11/`](seminar/lesson-11) | Jack コンパイラ。公式の6入力群 | `npm run lesson -- 11` |
+| 12 | 対象外 | [`seminar/lesson-12/`](seminar/lesson-12) | Jack によるOS。公式の8クラス | `npm run lesson -- 12` |
 
-全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力や未実装スターターを保管している。Project 6〜8・10 は Node.js 製の課題スターターを使い、公式入力と期待出力で検証する。Project 11・12 の CLI 検証は未対応で、`SKIP` と終了コード `1` を返す。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
+全 Project に実装課題の場所を用意した。Project 6〜8・10〜12 は、ゼミで扱うかどうかと別に、公式の入力を保管している。Project 6〜8・10 は公式入力と期待出力で検証する。Project 11 は生成 VM の構文と実行を確認する。対話入力が必要な Average はコンパイルと VM 構文の確認まで行う。Project 12 は自作 OS をまとめて VM で実行し、Math・Array・Memory は公式の `.cmp` とも照合する。対象一覧は [`seminar/lessons.mjs`](seminar/lessons.mjs) にある。
+
+解答ブランチ `solution/lesson-N` は Project 1 から N までの実装を含む。`solution/all` は全 Project の実装を含む。`main` は演習用のスターターとして使える。
 
 公式の配布物は [nand2tetris/projects](https://github.com/nand2tetris/projects) から取得し、原本を変えずに配置した。Project 9 の公式サンプルは [`seminar/lesson-9/official-examples/`](seminar/lesson-9/official-examples) にあり、ゲーム課題の解答には含まれない。ライセンスは [`seminar/OFFICIAL-PROJECTS-LICENSE`](seminar/OFFICIAL-PROJECTS-LICENSE)。各 Project の実装方法と課題の入口は、その課題フォルダの `README.md` に記載している。
 
@@ -78,6 +88,8 @@ npm run lesson -- 6 Max
 npm run lesson -- 7 SimpleAdd
 npm run lesson -- 8 NestedCall
 npm run lesson -- 10 ArrayTest
+npm run lesson -- 11 Seven
+npm run lesson -- 12 Math
 ```
 
 ### HDL と ASM の個別検証
@@ -107,14 +119,9 @@ npm run computer -- path/to/source.asm path/to/Computer.hdl path/to/test.tst pat
 
 ### Jack のゲームを検証して遊ぶ
 
-第5回は `Movement.jack`、第6回は `Board.jack` を編集する。`npm run lesson -- 9` は両方の課題をコンパイルし、組み込み OS を使って VM 上でそれぞれの `Check.jack` を実行する。失敗したケース番号の内容は `Check.jack` のコメントで確認できる。
+第5回は `Movement.jack`、第6回は `Board.jack` と `Main.jack` を編集する。`solution/all` は `Piece.jack` と `Game.jack` も加え、7種類のピース、回転、移動、落下、行消去、得点、ゲームオーバーを実装した完成版。`npm run lesson -- 9` は両課題をコンパイルし、組み込み OS を使って VM 上で `Check.jack` を実行する。
 
-画面で動かすときは、Web IDE の Jack エディターで、次のファイルを一つのプロジェクトに読み込んで実行する。
-
-- 第5回は `lesson-9/Movement/` の `Main.jack` と `Movement.jack`。
-- 第6回は `lesson-9/Board/` の `Main.jack` と `Board.jack`、第5回で実装した `Movement.jack`。
-
-Web IDE のキーボード入力を有効にし、左右の矢印キーで移動、Q キーで終了する。 `Check.jack` は移動と盤面のルールを検証する。画面表示とキー操作は Web IDE で確認する。
+`solution/all` の完成版で遊ぶときは `npm run web` で `/web-ide/compiler` を開き、Source の **Project 9/Board** を選んで **Compile → Run**。Board の4ファイルと `Movement.jack` が自動で読み込まれ、VM 画面でゲームが高速で自動開始する。**Enable Keyboard** をオンにして、←・→で移動、↑で回転、↓で加速、Space で即時落下、Q で終了。`Check.jack` は検証専用で、ゲーム実行時には読み込まない。
 
 ### 結果の読み方
 
