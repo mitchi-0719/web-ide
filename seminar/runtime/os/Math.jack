@@ -1,0 +1,54 @@
+class Math {
+    function void init() { return; }
+    function int abs(int x) {
+        if (x < 0) { return -x; }
+        return x;
+    }
+    function int multiply(int x, int y) {
+        var int result, mask, count;
+        let result = 0; let mask = 1; let count = 0;
+        while (count < 16) {
+            if (~((y & mask) = 0)) { let result = result + x; }
+            let x = x + x; let mask = mask + mask; let count = count + 1;
+        }
+        return result;
+    }
+    function int divide(int x, int y) {
+        var int result, divisor, multiple;
+        var boolean negative;
+        if (y = 0) { do Sys.error(3); return 0; }
+        let negative = false;
+        if (x < 0) { let x = -x; let negative = ~negative; }
+        if (y < 0) { let y = -y; let negative = ~negative; }
+        let result = 0;
+        while (~(x < y)) {
+            let divisor = y; let multiple = 1;
+            while ((divisor < 16384) & (~(x - divisor < divisor))) {
+                let divisor = divisor + divisor; let multiple = multiple + multiple;
+            }
+            let x = x - divisor; let result = result + multiple;
+        }
+        if (negative) { return -result; }
+        return result;
+    }
+    function int sqrt(int x) {
+        var int result, odd;
+        if (x < 0) { do Sys.error(4); return 0; }
+        let result = 0;
+        let odd = 1;
+        while (~(x < odd)) {
+            let x = x - odd;
+            let odd = odd + 2;
+            let result = result + 1;
+        }
+        return result;
+    }
+    function int max(int a, int b) {
+        if (a > b) { return a; }
+        return b;
+    }
+    function int min(int a, int b) {
+        if (a < b) { return a; }
+        return b;
+    }
+}
