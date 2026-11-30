@@ -25,8 +25,17 @@ export async function buildGame(
     }
   }
   if (check)
-    sources.Main =
-      "class Main { function void main() { do Memory.poke(8000, 1 + Check.run()); return; } }";
+    sources.Main = `class Main { function void main() {
+ var int result;
+ let result = Check.run();
+ if (result = 0) {
+ do Screen.setColor(true); do Screen.drawRectangle(15, 0, 17, 1);
+ if (~(Memory.peek(16384) = (~32767))) { let result = 21; }
+ if (~(Memory.peek(16385) = 3)) { let result = 22; }
+ do Screen.setColor(false); do Screen.drawRectangle(16, 0, 16, 0);
+ if (~(Memory.peek(16385) = 2)) { let result = 23; }
+ }
+ do Memory.poke(8000, 1 + result); return; } }`;
   const compiled = compile(sources);
   const functions = new Map();
   for (const [name, value] of Object.entries(compiled)) {
