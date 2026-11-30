@@ -16,10 +16,11 @@ import { Editor } from "../shell/editor";
 import { Panel } from "../shell/panel";
 import { Tab, TabList } from "../shell/tabs";
 import URLs from "../urls";
+import { useSeminarSession, useSyncedSeminarFiles } from "../seminar/sync";
 import "./compiler.scss";
 
 export const Compiler = () => {
-  const { setStatus, canUpgradeFs } = useContext(BaseContext);
+  const { setStatus, canUpgradeFs, localFsRoot } = useContext(BaseContext);
   const { tracking } = useContext(AppContext);
   const { stores, setTool } = useContext(PageContext);
   const { state, dispatch, actions } = stores.compiler;
@@ -27,6 +28,38 @@ export const Compiler = () => {
   const [selected, setSelected] = useState(0);
   const [suppressStatus, setSuppressStatus] = useState(false);
   const [editable, setEditable] = useState(false);
+  const [seminarProject, setSeminarProject] = useState(() =>
+    typeof window === "undefined" ? "" : window.sessionStorage.getItem("seminarJackProject") ?? "",
+  );
+  useEffect(() => { window.sessionStorage.setItem("seminarJackProject", seminarProject); }, [seminarProject]);
+  const session = useSeminarSession(!localFsRoot);
+  const projects = new Map<string, string[]>();
+  for (const file of session?.files ?? []) {
+    if (!file.name.endsWith(".jack")) continue;
+    const key = `${file.lesson}/${file.exercise}`;
+    projects.set(key, [...(projects.get(key) ?? []), file.path]);
+  }
+  if (projects.has("9/Board") && projects.has("9/Movement")) {
+    projects.set("9/Board", [...projects.get("9/Board")!,
+      ...projects.get("9/Movement")!.filter((path) => path.endsWith("/Movement.jack"))]);
+  }
+  const projectPaths = projects.get(seminarProject) ?? [];
+  const sync = useSyncedSeminarFiles(session, projectPaths,
+    (files) => {
+      void actions.reset();
+      void actions.loadFiles(Object.fromEntries(Object.entries(files).map(
+        ([path, content]) => [path.split("/").at(-1)!.replace(/\.jack$/, ""), content],
+      )));
+      setEditable(true);
+    },
+    (path, content) => { void actions.writeFile(path.split("/").at(-1)!.replace(/\.jack$/, ""), content); },
+  );
+
+  useEffect(() => {
+    if (session && !seminarProject && !Object.keys(state.files).length && projects.has("9/Board")) {
+      setSeminarProject("9/Board");
+    }
+  }, [session]);
 
   const redirectRef = useRef<HTMLAnchorElement>(null);
 
@@ -62,6 +95,8 @@ export const Compiler = () => {
   const loadRef = useRef<HTMLInputElement>(null);
 
   const uploadFiles = async () => {
+    if (!await sync.saveNow()) return;
+    setSeminarProject("");
     if (canUpgradeFs) {
       const handle = await openNand2TetrisDirectory();
       const fs = new FileSystem(new FileSystemAccessFileSystemAdapter(handle));
@@ -127,6 +162,10 @@ export const Compiler = () => {
       });
     }
     stores.vm.actions.loadVm(compileAll());
+    if (seminarProject === "9/Board") {
+      stores.vm.dispatch.current({ action: "updateConfig", payload: { speed: 4 } });
+      stores.vm.actions.setAnimate(false);
+    }
     redirectRef.current?.click();
   };
 
@@ -182,6 +221,7 @@ export const Compiler = () => {
       <Link
         ref={redirectRef}
         to={URLs["vm"].href}
+        state={seminarProject === "9/Board" ? { seminarGame: true } : undefined}
         style={{ display: "none" }}
       />
       {newFileDialogComponent}
@@ -192,7 +232,7 @@ export const Compiler = () => {
             <div>
               <Trans>Source</Trans>
             </div>
-            <div className="flex row flex-1">
+            <div className="flex row flex-1 compiler-actions">
               <button
                 data-tooltip={t`Open a folder containing Jack file(s)`}
                 data-placement="right"
@@ -201,16 +241,38 @@ export const Compiler = () => {
               >
                 📂
               </button>
-              <Padding />
+              {session && (
+                <select
+                  aria-label="Seminar Jack project"
+                  className="seminar-project-select"
+                  value={seminarProject}
+                  onChange={async (event) => {
+                    const select = event.currentTarget;
+                    const nextProject = select.value;
+                    if (!await sync.saveNow()) { select.value = seminarProject; return; }
+                    setSeminarProject(nextProject);
+                  }}
+                >
+                  <option value="">Seminar の課題を選択</option>
+                  {[...projects.keys()].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }))
+                    .map((key) => <option key={key} value={key}>Project {key}</option>)}
+                </select>
+              )}
+              {seminarProject && (
+                <>
+                  <span role="status" className="seminar-sync-status">{sync.status}</span>
+                  <button type="button" className="seminar-save-button" onClick={() => { void sync.saveNow(); }}>保存</button>
+                </>
+              )}
               <button
                 data-tooltip={t`Create a new file in the currently opened folder`}
                 data-placement="right"
                 className="flex-0"
                 onClick={createFile}
+                disabled={!!seminarProject}
               >
                 +
               </button>
-              <Padding />
               <button
                 className="flex-0"
                 data-tooltip={`Compile all the opened Jack files`}
@@ -220,7 +282,6 @@ export const Compiler = () => {
               >
                 <Trans>Compile</Trans>
               </button>
-              <Padding />
               <button
                 className="flex-0"
                 disabled={!state.isCompiled}
@@ -250,7 +311,9 @@ export const Compiler = () => {
                 value={state.files[file]}
                 path={file}
                 onChange={(source: string) => {
-                  actions.writeFile(file, source);
+                  void actions.writeFile(file, source);
+                  const path = projectPaths.find((candidate) => candidate.endsWith(`/${file}.jack`));
+                  if (path) sync.change(path, source);
                 }}
                 error={state.compiled[file].error}
                 language={"jack"}
@@ -265,10 +328,6 @@ export const Compiler = () => {
 };
 
 export default Compiler;
-
-function Padding() {
-  return <div style={{ width: "0.25vw" }} />;
-}
 
 const NameDialog = ({
   title,

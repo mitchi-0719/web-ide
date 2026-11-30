@@ -1,4 +1,5 @@
 import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -129,6 +130,14 @@ async function testHdl(hdlFile, testFile, cmpFile, mode, rom) {
         await chip.load({ readFile: async () => rom.contents }, filename);
       };
     }
+    // The official Computer tests inspect the built-in PC state as PC[].
+    // A student HDL PC exposes the same value through CPU.pc instead.
+    if (name === "Computer") {
+      const getVar = test.getVar.bind(test);
+      test.getVar = (variable, offset) => variable === "PC"
+        ? chip.parts.find((part) => part.name === "CPU")?.get("pc")?.busVoltage ?? 0
+        : getVar(variable, offset);
+    }
     test.with(chip).setFileSystem(fs);
     await test.run();
     if (rom && !rom.loaded) throw new Error(`Test must load ${rom.filename} in ROM32K`);
@@ -170,7 +179,12 @@ function verificationFiles(command, args) {
     const [name] = args;
     const directory = exerciseDirectory("jack", name);
     if (!directory) throw new Error(`Unknown Jack exercise: ${name}`);
-    const files = [name, "Main", "Check"].map((className) => join(directory, `${className}.jack`));
+    const hasTetris = name === "Board" && ["Game", "Piece"].some((part) =>
+      existsSync(join(directory, `${part}.jack`)));
+    const classes = name === "Board"
+      ? ["Board", ...(hasTetris ? ["Game", "Piece"] : []), "Main", "Check"]
+      : [name, "Main", "Check"];
+    const files = classes.map((className) => join(directory, `${className}.jack`));
     if (name === "Board") files.push(join(exerciseDirectory("jack", "Movement"), "Movement.jack"));
     return files;
   }
@@ -207,7 +221,7 @@ async function runLesson(number, mode, exercise) {
       if (command === "pending") {
         status = "SKIP";
         details = [args[1]];
-      } else if (["assembler", "vm7", "vm8", "syntax"].includes(command)) {
+      } else if (["assembler", "vm7", "vm8", "syntax", "compiler", "os"].includes(command)) {
         const missing = await missingFiles(await softwareFiles(command, args[0]));
         if (missing.length) {
           status = "SKIP";
