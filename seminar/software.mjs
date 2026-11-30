@@ -11,6 +11,7 @@ import { loadAsm } from "@nand2tetris/simulator/loader.js";
 import { CPUTest } from "@nand2tetris/simulator/test/cputst.js";
 import { VM } from "@nand2tetris/simulator/languages/vm.js";
 import { Vm } from "@nand2tetris/simulator/vm/vm.js";
+import { osClasses, testOs } from "./os.mjs";
 
 const folder = (project, tool) => join("seminar", `lesson-${project}`, tool);
 const read = (path) => readFile(path, "utf8");
@@ -58,6 +59,11 @@ export async function softwareFiles(command, name) {
     const sources = (await readdir(dir)).filter((file) => file.endsWith(".jack"));
     return [join(folder(11, "JackCompiler"), "JackCompiler.mjs"), ...sources.map((file) => join(dir, file))];
   }
+  if (command === "os") {
+    if (!osClasses.includes(name)) throw new Error(`Unknown OS class: ${name}`);
+    return [join("seminar", "os.mjs"), join(folder(11, "JackCompiler"), "JackCompiler.mjs"),
+      ...osClasses.map((className) => join(folder(12, className), `${className}.jack`))];
+  }
   throw new Error(`Unsupported software check: ${command}`);
 }
 
@@ -89,7 +95,9 @@ export async function testSoftware(command, name) {
   const files = await softwareFiles(command, name);
   const scratch = await mkdtemp(join(tmpdir(), "nand2tetris-check-"));
   try {
-    if (command === "assembler") {
+    if (command === "os") {
+      await testOs(name, scratch);
+    } else if (command === "assembler") {
       const output = join(scratch, `${name}.hack`);
       runStarter(files[0], [resolve(files[1]), output]);
       const actual = (await read(output)).trim().split(/\s+/);
