@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>自作Computer / Nand2Tetris</title>
+<style>
+body{background:#101820;color:#eee;font-family:system-ui;margin:2rem;max-width:70rem}button{font:inherit;padding:.5rem 1rem;margin:.25rem;cursor:pointer}canvas{display:block;background:white;max-width:100%;image-rendering:pixelated;border:2px solid #1294b5}canvas:focus-visible{outline:3px solid #15bddb;outline-offset:4px}p{line-height:1.7}output{display:block;margin:1rem 0}
+</style>
+<main><h1>自作Computer</h1>
+<p>Project 9 のJackを、Project 8・6で機械語へ変換して実行しています。CPU・ALU・PCなどの論理は手元のHDLを使用します。</p>
+<button id="run">実行</button><button id="pause">一時停止</button>
+<p id="controls">画面をクリックまたはTabで選択して操作。← →：移動、↑：回転、↓：落下、Space：即時落下、Q：終了。HDL実行のため、VM Emulatorより時間がかかります。</p>
+<canvas id="screen" width="512" height="256" tabindex="0" aria-label="自作Computerのゲーム画面" aria-describedby="controls"></canvas>
+<output id="status">停止中</output><p id="error" role="alert"></p></main>
+<script type="module">
+const token='__TOKEN__';
+const screen=document.querySelector('#screen'),status=document.querySelector('#status'),error=document.querySelector('#error');
+const ctx=screen.getContext('2d'),image=ctx.createImageData(512,256);
+async function command(path){const res=await fetch(path,{method:'POST',headers:{'x-game-token':token}});if(!res.ok)throw new Error('操作に失敗しました');}
+document.querySelector('#run').onclick=()=>command('/run').then(()=>screen.focus()).catch(e=>error.textContent=e.message);
+document.querySelector('#pause').onclick=()=>command('/pause').catch(e=>error.textContent=e.message);
+const codes={ArrowLeft:130,ArrowUp:131,ArrowRight:132,ArrowDown:133,' ':32,q:81,Q:81};
+screen.addEventListener('keydown',e=>{if(codes[e.key]){e.preventDefault();command('/key/'+codes[e.key]).catch(e=>error.textContent=e.message);}});
+const release=()=>command('/key/0').catch(e=>error.textContent=e.message);
+screen.addEventListener('keyup',release);screen.addEventListener('blur',release);window.addEventListener('blur',release);
+async function poll(){try{const res=await fetch('/state');if(!res.ok)throw new Error('接続できません');const state=await res.json();for(let y=0;y<256;y++)for(let x=0;x<512;x++){const i=(y*512+x)*4,c=state.screen[y*32+(x>>4)]&(1<<(x&15))?0:255;image.data[i]=image.data[i+1]=image.data[i+2]=c;image.data[i+3]=255;}ctx.putImageData(image,0,0);status.textContent=(state.running?'実行中':'停止中')+' / '+state.cycles.toLocaleString()+' cycles';}catch(e){error.textContent=e.message;}setTimeout(poll,150);}poll();
+</script></html>
