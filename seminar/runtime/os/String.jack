@@ -1,0 +1,74 @@
+class String {
+    field Array chars;
+    field int size, capacity;
+
+    constructor String new(int maxLength) {
+        if (maxLength < 1) { let maxLength = 1; }
+        let chars = Array.new(maxLength);
+        let capacity = maxLength;
+        let size = 0;
+        return this;
+    }
+    method void dispose() {
+        do chars.dispose();
+        do Memory.deAlloc(this);
+        return;
+    }
+    method int length() { return size; }
+    method char charAt(int j) {
+        if ((j < 0) | (~(j < size))) { do Sys.error(5); return 0; }
+        return chars[j];
+    }
+    method void setCharAt(int j, char c) {
+        if ((j < 0) | (~(j < size))) { do Sys.error(5); return; }
+        let chars[j] = c;
+        return;
+    }
+    method String appendChar(char c) {
+        if (~(size < capacity)) { do Sys.error(5); return this; }
+        let chars[size] = c;
+        let size = size + 1;
+        return this;
+    }
+    method void eraseLastChar() {
+        if (size > 0) { let size = size - 1; }
+        return;
+    }
+    method int intValue() {
+        var int index, value, digit, sign;
+        let index = 0;
+        let value = 0;
+        let sign = 1;
+        if (size = 0) { return 0; }
+        if (chars[0] = 45) { let sign = -1; let index = 1; }
+        while (index < size) {
+            let digit = chars[index] - 48;
+            if ((digit < 0) | (digit > 9)) { return value * sign; }
+            let value = (value * 10) + digit;
+            let index = index + 1;
+        }
+        return value * sign;
+    }
+    method void setInt(int val) {
+        var int divisor, digit, rest;
+        let size = 0;
+        if (val = (-32767 - 1)) {
+            do appendChar(45); do appendChar(51); do appendChar(50); do appendChar(55);
+            do appendChar(54); do appendChar(56); return;
+        }
+        if (val < 0) { do appendChar(45); let val = -val; }
+        let divisor = 10000;
+        while ((divisor > val) & (divisor > 1)) { let divisor = divisor / 10; }
+        while (divisor > 0) {
+            let digit = val / divisor;
+            do appendChar(digit + 48);
+            let rest = digit * divisor;
+            let val = val - rest;
+            let divisor = divisor / 10;
+        }
+        return;
+    }
+    function char newLine() { return 128; }
+    function char backSpace() { return 129; }
+    function char doubleQuote() { return 34; }
+}

@@ -13,3 +13,4 @@
 - Web 画面と CLI を併用するときも、AI は `seminar/` のファイルを直接編集し、`npm run lesson -- N 課題名` で検証する。Project 9/Board は Jack Compiler で選ぶだけで、そのブランチにある Board 課題の Jack と Movement を開く。同時編集の競合ではディスク上の `seminar/` が優先され、ブラウザの未保存編集は破棄される。
 - 上流のコードを変更するときは [DEVELOPMENT.md](DEVELOPMENT.md) に従う。フォーマット、型検査、テストはnpmスクリプト経由で実行し、生成済みの `build/`・`dist/` は直接編集しない。
 - このリポジトリで新しく作るコミットのメッセージは日本語にする。`solution/lesson-N` 間で共通ツールを更新しても、受講生が実装する HDL・ASM・Jack・`.mjs` は各ブランチの進度を保つ。
+- Project 1〜9をつないだ実行は `npm run game:build`、自作HDL上での有限なゲーム検証は `npm run game:verify`。対話実行は `npm run game` → `http://127.0.0.1:5174`。受講生のProject 6・8の変換器と自作CPU等を使い、配布Jackコンパイラ・OSを利用する。mainの未実装課題を完成させて起動を通さない。

@@ -1,0 +1,70 @@
+class Memory {
+    static Array ram;
+    static int freeHead;
+
+    function void init() {
+        let ram = 0;
+        let freeHead = 2048;
+        let ram[freeHead] = 14336;
+        let ram[freeHead + 1] = 0;
+        return;
+    }
+    function int peek(int address) {
+        return ram[address];
+    }
+    function void poke(int address, int value) {
+        let ram[address] = value;
+        return;
+    }
+    function Array alloc(int size) {
+        var int previous, current, total, remaining, next;
+        if (size < 1) { let size = 1; }
+        let previous = 0;
+        let current = freeHead;
+        while (~(current = 0)) {
+            let total = ram[current];
+            if (~(total < (size + 2))) {
+                let remaining = total - size - 2;
+                if (remaining > 2) {
+                    let next = current + size + 2;
+                    let ram[next] = remaining;
+                    let ram[next + 1] = ram[current + 1];
+                    if (previous = 0) { let freeHead = next; }
+                    else { let ram[previous + 1] = next; }
+                    let ram[current] = size + 2;
+                } else {
+                    if (previous = 0) { let freeHead = ram[current + 1]; }
+                    else { let ram[previous + 1] = ram[current + 1]; }
+                }
+                return current + 2;
+            }
+            let previous = current;
+            let current = ram[current + 1];
+        }
+        do Sys.error(6);
+        return 0;
+    }
+    function void deAlloc(Array o) {
+        var int block, previous, current;
+        if (o = null) { return; }
+        let block = o - 2;
+        let previous = 0;
+        let current = freeHead;
+        while ((~(current = 0)) & (current < block)) {
+            let previous = current;
+            let current = ram[current + 1];
+        }
+        let ram[block + 1] = current;
+        if (previous = 0) { let freeHead = block; }
+        else { let ram[previous + 1] = block; }
+        if ((~(current = 0)) & ((block + ram[block]) = current)) {
+            let ram[block] = ram[block] + ram[current];
+            let ram[block + 1] = ram[current + 1];
+        }
+        if ((~(previous = 0)) & ((previous + ram[previous]) = block)) {
+            let ram[previous] = ram[previous] + ram[block];
+            let ram[previous + 1] = ram[block + 1];
+        }
+        return;
+    }
+}

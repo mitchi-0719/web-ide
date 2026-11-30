@@ -1,0 +1,71 @@
+// Font bitmaps derived from Nand2Tetris Output.jack, Nisan and Schocken.
+// See seminar/OFFICIAL-PROJECTS-LICENSE.
+// Compact 3x5 font for the bundled Tetris runtime.
+class Output {
+ static Array glyphs;
+ static int row, column;
+ function void init() {
+ let glyphs = Array.new(127);
+let glyphs[0] = 32767;
+let glyphs[32] = 0;
+let glyphs[45] = 0;
+let glyphs[48] = 11114;
+let glyphs[49] = 29850;
+let glyphs[50] = 29351;
+let glyphs[51] = 31143;
+let glyphs[52] = 28148;
+let glyphs[53] = 30991;
+let glyphs[54] = 31694;
+let glyphs[55] = 9639;
+let glyphs[56] = 31727;
+let glyphs[57] = 14831;
+let glyphs[65] = 23535;
+let glyphs[69] = 31471;
+let glyphs[71] = 27630;
+let glyphs[73] = 29847;
+let glyphs[76] = 31305;
+let glyphs[77] = 23421;
+let glyphs[78] = 24573;
+let glyphs[79] = 31599;
+let glyphs[82] = 23535;
+let glyphs[83] = 31663;
+let glyphs[84] = 29887;
+let glyphs[86] = 12141;
+let glyphs[99] = 29504;
+let glyphs[101] = 29504;
+let glyphs[105] = 29826;
+let glyphs[110] = 23360;
+let glyphs[111] = 31552;
+let glyphs[114] = 13248;
+let glyphs[115] = 32064;
+let glyphs[116] = 26330;
+let glyphs[120] = 21952;
+ let row = 0; let column = 0; return;
+ }
+ function void moveCursor(int r, int c) { let row = r; let column = c; return; }
+ function void printChar(char c) {
+ var int bits, x, y;
+ if ((c < 0) | (c > 126)) { let c = 0; }
+ let bits = glyphs[c]; let y = 0;
+ while (y < 5) {
+ let x = 0;
+ while (x < 3) {
+ do Screen.setColor((bits & 1) = 1);
+ do Screen.drawPixel(column * 8 + x, row * 11 + y);
+ let bits = bits / 2; let x = x + 1;
+ }
+ let y = y + 1;
+ }
+ let column = column + 1; return;
+ }
+ function void printString(String s) {
+ var int i; let i = 0;
+ while (i < s.length()) { do Output.printChar(s.charAt(i)); let i = i + 1; }
+ return;
+ }
+ function void printInt(int n) {
+ if (n < 0) { do Output.printChar(45); let n = -n; }
+ if (n > 9) { do Output.printInt(n / 10); }
+ do Output.printChar(48 + n - (n / 10 * 10)); return;
+ }
+}
