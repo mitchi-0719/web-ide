@@ -3,6 +3,7 @@ class Game {
     field Board board;
     field int x, y, kind, rotation, nextKind, seed, score, lines;
     field boolean running;
+    field String titleText, scoreText, linesText, nextText, gameOverText;
 
     constructor Game new() {
         do Piece.init();
@@ -12,6 +13,11 @@ class Game {
         let score = 0;
         let lines = 0;
         let running = true;
+        let titleText = "TETRIS";
+        let scoreText = "Score ";
+        let linesText = "Lines ";
+        let nextText = "Next";
+        let gameOverText = "GAME OVER";
         do spawn();
         return this;
     }
@@ -128,15 +134,15 @@ class Game {
             }
         }
         do Output.moveCursor(2, 26);
-        do Output.printString("TETRIS");
+        do Output.printString(titleText);
         do Output.moveCursor(5, 26);
-        do Output.printString("Score ");
+        do Output.printString(scoreText);
         do Output.printInt(score);
         do Output.moveCursor(7, 26);
-        do Output.printString("Lines ");
+        do Output.printString(linesText);
         do Output.printInt(lines);
         do Output.moveCursor(10, 26);
-        do Output.printString("Next");
+        do Output.printString(nextText);
         let i = 0;
         while (i < 4) {
             do Game.cell(210 + (Piece.x(nextKind, 0, i) * 10),
@@ -145,7 +151,7 @@ class Game {
         }
         if (~running) {
             do Output.moveCursor(16, 26);
-            do Output.printString("GAME OVER");
+            do Output.printString(gameOverText);
         }
         return;
     }
