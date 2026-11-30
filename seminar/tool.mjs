@@ -1,5 +1,4 @@
 import { spawnSync } from "node:child_process";
-import { existsSync } from "node:fs";
 import { readFile, realpath, stat, writeFile } from "node:fs/promises";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
@@ -179,11 +178,7 @@ function verificationFiles(command, args) {
     const [name] = args;
     const directory = exerciseDirectory("jack", name);
     if (!directory) throw new Error(`Unknown Jack exercise: ${name}`);
-    const hasTetris = name === "Board" && ["Game", "Piece"].some((part) =>
-      existsSync(join(directory, `${part}.jack`)));
-    const classes = name === "Board"
-      ? ["Board", ...(hasTetris ? ["Game", "Piece"] : []), "Main", "Check"]
-      : [name, "Main", "Check"];
+    const classes = name === "Board" ? ["Board", "Game", "Piece", "Main", "Check"] : [name, "Main", "Check"];
     const files = classes.map((className) => join(directory, `${className}.jack`));
     if (name === "Board") files.push(join(exerciseDirectory("jack", "Movement"), "Movement.jack"));
     return files;

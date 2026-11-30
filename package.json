@@ -46,8 +46,9 @@
     "assemble": "node seminar/tool.mjs assemble",
     "computer": "node seminar/tool.mjs computer",
     "jack": "node seminar/tool.mjs jack",
+    "analyze": "node seminar/analyze.mjs",
     "seminar:build": "npm run build -w projects && npm run build -w runner && npm run build -w simulator",
-    "seminar:smoke": "node --test seminar/smoke.test.mjs seminar/local-api.test.mjs",
+    "seminar:smoke": "node --test seminar/smoke.test.mjs seminar/local-api.test.mjs seminar/analyze.test.mjs",
     "seminar:verify": "npm run seminar:build && npm run seminar:smoke",
     "seminar:web": "npm run build -w projects && npm run build -w runner && npm run build -w simulator && npm run build -w components && npm run start -w web"
   },
