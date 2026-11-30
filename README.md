@@ -154,3 +154,21 @@ Project 1・2 の**組合せ回路**が対象。`NAND数` は依存回路を展�
 NAND数・最大論理段数の計測器は別途用意する。
 
 このリポジトリは [nand2tetris/web-ide](https://github.com/nand2tetris/web-ide) をベースにしている。元の説明は [UPSTREAM.md](UPSTREAM.md)、開発手順は [DEVELOPMENT.md](DEVELOPMENT.md) を参照。
+
+### Project 1〜9をつなぎ、自作Computerでテトリスを実行する
+
+```sh
+npm run game:build   # Jack → VM → ASM → Hack機械語
+npm run game:verify  # 同じ経路で Check.jack を自作HDL上で実行
+npm run game        # 変換して http://127.0.0.1:5174 を起動
+```
+
+Project 1〜5・6・8・9の実装が必要。Project 8の完成したVM変換器がProject 7の命令も処理する。未実装のmainでは起動に失敗する。完成版は `solution/lesson-9` 以降または `solution/all` を使う。
+
+ゲームは提供済みJackコンパイラと `seminar/runtime/os/` の配布OSを使い、手元の `lesson-8/VMTranslator/VMTranslator.mjs` と `lesson-6/Assembler/Assembler.mjs` を実行する。生成物は `.seminar-game/`。Project 10〜12の自作実装は不要。
+
+実行ボタンを押し、画面にフォーカスして矢印キー・Spaceで操作する。画面描画はVM Emulatorより遅く、起動にも時間がかかる。命令数ではなく表示される cycles が進んでいるか確認する。ソース変更後はサーバーを終了し `npm run game` を再実行する。
+
+CPU・Memory・ALU・PCなどを手元のHDLからビット単位の回路へ展開して実行する。CPU EmulatorのCPUへ置き換えない。Nand・DFF・ARegister・DRegister・RAM16K・ROM32K・Screen・Keyboardはハードウェアの基本部品として組み込みを使い、`DEP` に読み込み元を表示する。大容量RAMを全ゲートに展開しない点はComputerの公式テストと同じ方針。一般的なHDLデバッガーではなく、Hack Computer向けの実行器。
+
+ROM32Kを超えるゲーム・変換器の出力はエラーになる。配布OSの文字表示はテトリスで使う文字と数字の小型フォントに限定している。`game:verify` はゲームの有限なロジック検証で、操作感と描画速度はブラウザで確認する。
