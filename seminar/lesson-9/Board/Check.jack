@@ -53,6 +53,7 @@ class Check {
         if (~(game.getScore() = 10)) { return 17; }
         if (game.fits(-4, 0, 0)) { return 18; }
         if (~game.rotate()) { return 19; }
+        if (Piece.position(0, 0, 0) = Piece.position(0, 1, 0)) { return 20; } // 回転で座標が変わる
         return 0;
     }
 }
