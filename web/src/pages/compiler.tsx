@@ -232,7 +232,7 @@ export const Compiler = () => {
             <div>
               <Trans>Source</Trans>
             </div>
-            <div className="flex row flex-1">
+            <div className="flex row flex-1 compiler-actions">
               <button
                 data-tooltip={t`Open a folder containing Jack file(s)`}
                 data-placement="right"
@@ -244,6 +244,7 @@ export const Compiler = () => {
               {session && (
                 <select
                   aria-label="Seminar Jack project"
+                  className="seminar-project-select"
                   value={seminarProject}
                   onChange={async (event) => {
                     if (!await sync.saveNow()) { event.target.value = seminarProject; return; }
@@ -257,11 +258,10 @@ export const Compiler = () => {
               )}
               {seminarProject && (
                 <>
-                  <span role="status" style={{ fontSize: "0.8rem" }}>{sync.status}</span>
-                  <button type="button" onClick={() => { void sync.saveNow(); }}>保存</button>
+                  <span role="status" className="seminar-sync-status">{sync.status}</span>
+                  <button type="button" className="seminar-save-button" onClick={() => { void sync.saveNow(); }}>保存</button>
                 </>
               )}
-              <Padding />
               <button
                 data-tooltip={t`Create a new file in the currently opened folder`}
                 data-placement="right"
@@ -271,7 +271,6 @@ export const Compiler = () => {
               >
                 +
               </button>
-              <Padding />
               <button
                 className="flex-0"
                 data-tooltip={`Compile all the opened Jack files`}
@@ -281,7 +280,6 @@ export const Compiler = () => {
               >
                 <Trans>Compile</Trans>
               </button>
-              <Padding />
               <button
                 className="flex-0"
                 disabled={!state.isCompiled}
@@ -328,10 +326,6 @@ export const Compiler = () => {
 };
 
 export default Compiler;
-
-function Padding() {
-  return <div style={{ width: "0.25vw" }} />;
-}
 
 const NameDialog = ({
   title,
