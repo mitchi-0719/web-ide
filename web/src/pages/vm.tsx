@@ -90,13 +90,18 @@ const VM = () => {
   const autoStarted = useRef(false);
   const [runnersAssigned, setRunnersAssigned] = useState(false);
   useEffect(() => {
+    let lastUiUpdate = 0;
     vmRunner.current = new (class VMTimer extends Timer {
       override async tick() {
         return actions.step();
       }
 
       override finishFrame() {
-        dispatch.current({ action: "update" });
+        const now = performance.now();
+        if (!this.running || now - lastUiUpdate >= 100) {
+          lastUiUpdate = now;
+          dispatch.current({ action: "update" });
+        }
       }
 
       override reset() {
