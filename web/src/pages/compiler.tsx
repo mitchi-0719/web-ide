@@ -247,8 +247,10 @@ export const Compiler = () => {
                   className="seminar-project-select"
                   value={seminarProject}
                   onChange={async (event) => {
-                    if (!await sync.saveNow()) { event.target.value = seminarProject; return; }
-                    setSeminarProject(event.target.value);
+                    const select = event.currentTarget;
+                    const nextProject = select.value;
+                    if (!await sync.saveNow()) { select.value = seminarProject; return; }
+                    setSeminarProject(nextProject);
                   }}
                 >
                   <option value="">Seminar の課題を選択</option>

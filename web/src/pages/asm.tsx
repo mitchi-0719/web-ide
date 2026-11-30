@@ -176,7 +176,26 @@ export const Asm = () => {
             <div>
               <Trans>Source</Trans>
             </div>
-            <div className="flex-1">
+            <div className="flex-1 asm-header-tools">
+              {session && <div className="asm-seminar-controls">
+                <select
+                  aria-label="Seminar assembly source"
+                  value={seminarPath}
+                  onChange={async (event) => {
+                    const select = event.currentTarget;
+                    const nextPath = select.value;
+                    if (!await sync.saveNow()) { select.value = seminarPath; return; }
+                    setSeminarPath(nextPath);
+                  }}
+                >
+                  <option value="">Seminar の課題を選択</option>
+                  {asmFiles.map((file) => <option key={file.path} value={file.path}>{file.exercise}</option>)}
+                </select>
+                {seminarPath && <>
+                  <span role="status">{sync.status}</span>
+                  <button type="button" onClick={() => { void sync.saveNow(); }}>保存</button>
+                </>}
+              </div>}
               {runnerAssigned && runner.current && (
                 <Runbar
                   runner={runner.current}
@@ -191,21 +210,6 @@ export const Asm = () => {
                       >
                         📂
                       </button>
-                      {session && <select
-                        aria-label="Seminar assembly source"
-                        value={seminarPath}
-                        onChange={async (event) => {
-                          if (!await sync.saveNow()) { event.target.value = seminarPath; return; }
-                          setSeminarPath(event.target.value);
-                        }}
-                      >
-                        <option value="">Seminar の課題を選択</option>
-                        {asmFiles.map((file) => <option key={file.path} value={file.path}>{file.exercise}</option>)}
-                      </select>}
-                      {seminarPath && <>
-                        <span role="status" style={{ fontSize: "0.8rem" }}>{sync.status}</span>
-                        <button type="button" onClick={() => { void sync.saveNow(); }}>保存</button>
-                      </>}
                     </>
                   }
                   overrideTooltips={{ step: "Translate", run: "Translate all" }}
