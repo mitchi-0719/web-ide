@@ -1,0 +1,167 @@
+/** A 10 by 20 Tetris game. Arrow keys move and rotate; space drops. */
+class Game {
+    field Board board;
+    field int x, y, kind, rotation, nextKind, seed, score, lines;
+    field boolean running;
+    field String titleText, scoreText, linesText, nextText, gameOverText;
+
+    constructor Game new() {
+        do Piece.init();
+        let board = Board.new(10, 20);
+        let seed = 1;
+        let nextKind = 0;
+        let score = 0;
+        let lines = 0;
+        let running = true;
+        let titleText = "TETRIS";
+        let scoreText = "Score ";
+        let linesText = "Lines ";
+        let nextText = "Next";
+        let gameOverText = "GAME OVER";
+        do spawn();
+        return this;
+    }
+
+    method boolean isRunning() { return running; }
+    method int getScore() { return score; }
+    method int getLines() { return lines; }
+    method int getKind() { return kind; }
+    method int getRotation() { return rotation; }
+    method Board getBoard() { return board; }
+
+    method void stir() {
+        let seed = (seed + 1) & 32767;
+        return;
+    }
+
+    method void spawn() {
+        let kind = nextKind;
+        let rotation = 0;
+        let x = 3;
+        let y = 0;
+        let seed = (seed + 11) & 32767;
+        let nextKind = seed - ((seed / 7) * 7);
+        if (~fits(x, y, rotation)) { let running = false; }
+        return;
+    }
+
+    method boolean fits(int targetX, int targetY, int targetRotation) {
+        var int i, cellX, cellY;
+        let i = 0;
+        while (i < 4) {
+            let cellX = targetX + Piece.x(kind, targetRotation, i);
+            let cellY = targetY + Piece.y(kind, targetRotation, i);
+            if (board.blocked(cellX, cellY)) { return false; }
+            let i = i + 1;
+        }
+        return true;
+    }
+
+    method boolean move(int distance) {
+        if (fits(x + distance, y, rotation)) {
+            let x = x + distance;
+            return true;
+        }
+        return false;
+    }
+
+    method boolean rotate() {
+        var int turned;
+        let turned = rotation + 1;
+        if (turned = 4) { let turned = 0; }
+        if (fits(x, y, turned)) { let rotation = turned; return true; }
+        if (fits(x - 1, y, turned)) { let x = x - 1; let rotation = turned; return true; }
+        if (fits(x + 1, y, turned)) { let x = x + 1; let rotation = turned; return true; }
+        if (fits(x - 2, y, turned)) { let x = x - 2; let rotation = turned; return true; }
+        if (fits(x + 2, y, turned)) { let x = x + 2; let rotation = turned; return true; }
+        return false;
+    }
+
+    method void fall() {
+        if (~running) { return; }
+        if (fits(x, y + 1, rotation)) { let y = y + 1; }
+        else { do settle(); }
+        return;
+    }
+
+    method void hardDrop() {
+        if (~running) { return; }
+        while (fits(x, y + 1, rotation)) { let y = y + 1; }
+        do settle();
+        return;
+    }
+
+    method void settle() {
+        var int i, cleared;
+        let i = 0;
+        while (i < 4) {
+            do board.settle(x + Piece.x(kind, rotation, i), y + Piece.y(kind, rotation, i));
+            let i = i + 1;
+        }
+        let cleared = board.clearRows();
+        let lines = lines + cleared;
+        if (cleared = 1) { let score = score + 100; }
+        if (cleared = 2) { let score = score + 300; }
+        if (cleared = 3) { let score = score + 500; }
+        if (cleared = 4) { let score = score + 800; }
+        if (cleared = 0) { let score = score + 10; }
+        do spawn();
+        return;
+    }
+
+    method void render() {
+        var int row, column, i;
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawRectangle(88, 18, 89, 221);
+        do Screen.drawRectangle(190, 18, 191, 221);
+        do Screen.drawRectangle(88, 220, 191, 221);
+        let row = 0;
+        while (row < 20) {
+            let column = 0;
+            while (column < 10) {
+                if (board.at(column, row) = 1) { do Game.cell(90 + (column * 10), 20 + (row * 10)); }
+                let column = column + 1;
+            }
+            let row = row + 1;
+        }
+        if (running) {
+            let i = 0;
+            while (i < 4) {
+                do Game.cell(90 + ((x + Piece.x(kind, rotation, i)) * 10),
+                             20 + ((y + Piece.y(kind, rotation, i)) * 10));
+                let i = i + 1;
+            }
+        }
+        do Output.moveCursor(2, 26);
+        do Output.printString(titleText);
+        do Output.moveCursor(5, 26);
+        do Output.printString(scoreText);
+        do Output.printInt(score);
+        do Output.moveCursor(7, 26);
+        do Output.printString(linesText);
+        do Output.printInt(lines);
+        do Output.moveCursor(10, 26);
+        do Output.printString(nextText);
+        let i = 0;
+        while (i < 4) {
+            do Game.cell(210 + (Piece.x(nextKind, 0, i) * 10),
+                         125 + (Piece.y(nextKind, 0, i) * 10));
+            let i = i + 1;
+        }
+        if (~running) {
+            do Output.moveCursor(16, 26);
+            do Output.printString(gameOverText);
+        }
+        return;
+    }
+
+    function void cell(int left, int top) {
+        do Screen.setColor(true);
+        do Screen.drawRectangle(left, top, left + 9, top + 9);
+        do Screen.setColor(false);
+        do Screen.drawRectangle(left + 2, top + 2, left + 7, top + 7);
+        do Screen.setColor(true);
+        return;
+    }
+}
