@@ -1,0 +1,133 @@
+/** A 10 by 20 Tetris game. Arrow keys move and rotate; space drops. */
+class Game {
+    field Board board;
+    field int x, y, kind, rotation, nextKind, seed, score, lines;
+    field boolean running;
+    field String titleText, scoreText, linesText, nextText, gameOverText;
+
+    constructor Game new() {
+        do Piece.init();
+        let board = Board.new(10, 20);
+        let seed = 1;
+        let nextKind = 0;
+        let score = 0;
+        let lines = 0;
+        let running = true;
+        let titleText = "TETRIS";
+        let scoreText = "Score ";
+        let linesText = "Lines ";
+        let nextText = "Next";
+        let gameOverText = "GAME OVER";
+        do spawn();
+        return this;
+    }
+
+    method boolean isRunning() { return running; }
+    method int getScore() { return score; }
+    method int getLines() { return lines; }
+    method int getKind() { return kind; }
+    method int getRotation() { return rotation; }
+    method Board getBoard() { return board; }
+
+    method void stir() {
+        let seed = (seed + 1) & 32767;
+        return;
+    }
+
+    method void spawn() {
+        let kind = nextKind;
+        let rotation = 0;
+        let x = 3;
+        let y = 0;
+        let seed = (seed + 11) & 32767;
+        let nextKind = seed - ((seed / 7) * 7);
+        if (~fits(x, y, rotation)) { let running = false; }
+        return;
+    }
+
+    method boolean fits(int targetX, int targetY, int targetRotation) {
+        // TODO: 4セルすべてが盤面内の空きセルか調べる。
+        return true;
+    }
+
+    method boolean move(int distance) {
+        // TODO: 移動先が空いているときだけ x を更新する。
+        return false;
+    }
+
+    method boolean rotate() {
+        // TODO: 次の向きへ回す。壁際では左右へのずらしも試す。
+        return false;
+    }
+
+    method void fall() {
+        // TODO: 下に進めるなら落下し、進めないなら着地させる。
+        return;
+    }
+
+    method void hardDrop() {
+        // TODO: 着地する直前まで落としてから着地させる。
+        return;
+    }
+
+    method void settle() {
+        // TODO: 4セルを盤面に置き、行消去・得点計算後に次を生成する。
+        return;
+    }
+
+    method void render() {
+        var int row, column, i;
+        do Screen.clearScreen();
+        do Screen.setColor(true);
+        do Screen.drawRectangle(88, 18, 89, 221);
+        do Screen.drawRectangle(190, 18, 191, 221);
+        do Screen.drawRectangle(88, 220, 191, 221);
+        let row = 0;
+        while (row < 20) {
+            let column = 0;
+            while (column < 10) {
+                if (board.at(column, row) = 1) { do Game.cell(90 + (column * 10), 20 + (row * 10)); }
+                let column = column + 1;
+            }
+            let row = row + 1;
+        }
+        if (running) {
+            let i = 0;
+            while (i < 4) {
+                do Game.cell(90 + ((x + Piece.x(kind, rotation, i)) * 10),
+                             20 + ((y + Piece.y(kind, rotation, i)) * 10));
+                let i = i + 1;
+            }
+        }
+        do Output.moveCursor(2, 26);
+        do Output.printString(titleText);
+        do Output.moveCursor(5, 26);
+        do Output.printString(scoreText);
+        do Output.printInt(score);
+        do Output.moveCursor(7, 26);
+        do Output.printString(linesText);
+        do Output.printInt(lines);
+        do Output.moveCursor(10, 26);
+        do Output.printString(nextText);
+        let i = 0;
+        while (i < 4) {
+            do Game.cell(210 + (Piece.x(nextKind, 0, i) * 10),
+                         125 + (Piece.y(nextKind, 0, i) * 10));
+            let i = i + 1;
+        }
+        if (~running) {
+            do Output.moveCursor(16, 26);
+            do Output.printString(gameOverText);
+        }
+        return;
+    }
+
+    function void cell(int left, int top) {
+        do Screen.setColor(true);
+        do Screen.drawRectangle(left, top, left + 9, top + 9);
+        do Screen.setColor(false);
+        do Screen.drawRectangle(left + 2, top + 2, left + 7, top + 7);
+        do Screen.setColor(true);
+        return;
+    }
+}

@@ -50,6 +50,7 @@ CLI だけで進める場合も、以下の npm scripts を使う。引数を渡
 | `npm run assemble -- Add` | ASM から `.hack` を生成 |
 | `npm run computer -- Add` | 自作 Computer で ASM を検証 |
 | `npm run jack -- Movement` | Jack 課題を個別検証 |
+| `npm run analyze -- Xor` | 組合せ回路の NAND 数と最大論理段数を計測 |
 | `npm run verify` | 課題の完成度と独立に配布ツールを確認 |
 
 ## 授業回と検証コマンド
@@ -117,9 +118,22 @@ npm run computer -- path/to/source.asm path/to/Computer.hdl path/to/test.tst pat
 
 `npm run computer -- Add` は `Add.asm` をメモリ内で機械語に変換し、`ComputerAdd.tst` の `ROM32K load Add.hack` で ROM に読み込む。別のプログラムを指定すると、既定で `Computer<プログラム名>.tst` と対応する `.cmp` を探す。
 
+### 回路の NAND 数と論理段数
+
+```sh
+npm run analyze -- Xor
+npm run analyze -- FullAdder
+npm run analyze -- Add16 --integrated
+npm run analyze -- ALU --path
+```
+
+Project 1・2 の**組合せ回路**が対象。`NAND数` は依存回路を展開した NAND インスタンス数、`最大論理段数` は入力・定数から出力までの最長 NAND 経路。`--path` は経路上のゲートをすべて表示する。実時間やトランジスタ数は測らない。未接続の出力、循環した配線、順序回路はエラーにする。
+
+既定の `--isolated` は対象 HDL だけを使い、依存先を [`analyze-references.mjs`](seminar/analyze-references.mjs) の固定 NAND 回路で換算する。`--integrated` は手元の依存 HDL を優先し、読み込み元を `DEP` に表示する。未実装の依存 HDL が存在すればエラーになる。数値は参照回路の構成に依存するので、比較するときは同じモードを使う。これは機能テストではないため、`npm run lesson -- N` も実行する。
+
 ### Jack のゲームを検証して遊ぶ
 
-第5回は `Movement.jack`、第6回は `Board.jack` と `Main.jack` を編集する。`solution/all` は `Piece.jack` と `Game.jack` も加え、7種類のピース、回転、移動、落下、行消去、得点、ゲームオーバーを実装した完成版。`npm run lesson -- 9` は両課題をコンパイルし、組み込み OS を使って VM 上で `Check.jack` を実行する。
+第5回は `Movement.jack`、第6回は `Board.jack`・`Piece.jack`・`Game.jack` を編集する。全ブランチで同じファイル構成と `Check.jack` を使う。`main` と Project 8 以前のブランチは重要な関数が TODO のスターター、Project 9 以降の解答ブランチと `solution/all` は7種類のピース、回転、落下、行消去、得点、ゲームオーバーを含む完成版。`npm run lesson -- 9` は両課題をコンパイルし、組み込み OS を使って VM 上で `Check.jack` を実行する。
 
 `solution/all` の完成版で遊ぶときは `npm run web` で `/web-ide/compiler` を開き、Source の **Project 9/Board** を選んで **Compile → Run**。Board の4ファイルと `Movement.jack` が自動で読み込まれ、VM 画面でゲームが高速で自動開始する。**Enable Keyboard** をオンにして、←・→で移動、↑で回転、↓で加速、Space で即時落下、Q で終了。`Check.jack` は検証専用で、ゲーム実行時には読み込まない。
 
