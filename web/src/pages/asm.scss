@@ -17,6 +17,41 @@
 
   .source {
     grid-area: source;
+
+    .asm-header-tools {
+      min-width: 0;
+    }
+
+    .asm-seminar-controls {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      padding: 0.2rem 0;
+
+      select {
+        flex: 0 1 7rem;
+        min-width: 7rem;
+        width: 7rem;
+        margin: 0;
+      }
+
+      [role="status"] {
+        flex: 0 0 auto;
+        color: var(--muted-color);
+        font-size: 0.75rem;
+        font-weight: normal;
+        white-space: nowrap;
+      }
+
+      button {
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
+        padding: 0.1rem 0.5rem;
+        white-space: nowrap;
+      }
+    }
   }
 
   .result {
