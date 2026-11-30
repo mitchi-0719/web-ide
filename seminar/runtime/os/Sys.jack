@@ -19,7 +19,8 @@ class Sys {
         let outer = 0;
         while (outer < duration) {
             let inner = 0;
-            while (inner < 200) { let inner = inner + 1; }
+            // HDL evaluation is already slow; this is a cycle delay, not wall-clock milliseconds.
+            while (inner < 1) { let inner = inner + 1; }
             let outer = outer + 1;
         }
         return;
