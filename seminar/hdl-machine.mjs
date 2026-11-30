@@ -251,6 +251,9 @@ export async function compileComputer(root, words) {
   const cpuInstruction = cpuScope
     ? Array.from({ length: 16 }, (_, i) => idx(net(cpuScope, "instruction", i)))
     : undefined;
+  const cpuPc = cpuScope
+    ? Array.from({ length: 15 }, (_, i) => idx(net(cpuScope, "pc", i)))
+    : undefined;
   let sampled = false,
     released = false;
   const bus = (bits) => bits.reduce((word, n, i) => word | (v[n] << i), 0);
@@ -283,7 +286,11 @@ export async function compileComputer(root, words) {
       }
     },
     snapshot() {
-      return { cycles, screen: Array.from(memories[screen]) };
+      return {
+        cycles,
+        pc: cpuPc ? bus(cpuPc) : 0,
+        screen: Array.from(memories[screen]),
+      };
     },
     ram: memories[ram],
     close() {},
