@@ -13,6 +13,7 @@ import { Timer } from "@nand2tetris/simulator/timer.js";
 import { ERRNO, isSysError } from "@nand2tetris/simulator/vm/os/errors.js";
 import { IMPLICIT, SYS_INIT, VmFrame } from "@nand2tetris/simulator/vm/vm.js";
 import { useContext, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { AppContext } from "../App.context";
 import { PageContext } from "../Page.context";
 import { Editor } from "../shell/editor";
@@ -47,6 +48,8 @@ interface Rerenderable {
 }
 
 const VM = () => {
+  const location = useLocation();
+  const seminarGame = location.state?.seminarGame === true;
   const { filePicker } = useContext(AppContext);
   const { setTool, stores } = useContext(PageContext);
   const { state, actions, dispatch } = stores.vm;
@@ -84,15 +87,21 @@ const VM = () => {
 
   const vmRunner = useRef<Timer | undefined>(undefined);
   const testRunner = useRef<Timer | undefined>(undefined);
+  const autoStarted = useRef(false);
   const [runnersAssigned, setRunnersAssigned] = useState(false);
   useEffect(() => {
+    let lastUiUpdate = 0;
     vmRunner.current = new (class VMTimer extends Timer {
       override async tick() {
         return actions.step();
       }
 
       override finishFrame() {
-        dispatch.current({ action: "update" });
+        const now = performance.now();
+        if (!this.running || now - lastUiUpdate >= 100) {
+          lastUiUpdate = now;
+          dispatch.current({ action: "update" });
+        }
       }
 
       override reset() {
@@ -133,6 +142,15 @@ const VM = () => {
       testRunner.current?.stop();
     };
   }, [actions, dispatch]);
+
+  useEffect(() => {
+    if (!seminarGame || autoStarted.current || !runnersAssigned || !vmRunner.current || !state.controls.valid) return;
+    autoStarted.current = true;
+    const runner = vmRunner.current;
+    runner.speed = 16;
+    runner.steps = 16666 * 30;
+    runner.start();
+  }, [seminarGame, runnersAssigned, state.controls.valid]);
 
   const load = async () => {
     const target = await filePicker.selectAllowLocal({
