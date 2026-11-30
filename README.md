@@ -119,9 +119,9 @@ npm run computer -- path/to/source.asm path/to/Computer.hdl path/to/test.tst pat
 
 ### Jack のゲームを検証して遊ぶ
 
-第5回は `Movement.jack`、第6回は `Board.jack`・`Piece.jack`・`Game.jack`・`Main.jack` を編集する。`solution/all` には7種類のピース、回転、移動、落下、行消去、得点、ゲームオーバーを含む完成版がある。`npm run lesson -- 9` は両課題をコンパイルし、組み込み OS を使って VM 上で `Check.jack` を実行する。
+第5回は `Movement.jack`、第6回は `Board.jack` と `Main.jack` を編集する。`solution/all` は `Piece.jack` と `Game.jack` も加え、7種類のピース、回転、移動、落下、行消去、得点、ゲームオーバーを実装した完成版。`npm run lesson -- 9` は両課題をコンパイルし、組み込み OS を使って VM 上で `Check.jack` を実行する。
 
-画面で遊ぶときは `npm run web` で `/web-ide/compiler` を開き、Source の **Project 9/Board** を選んで **Compile → Run**。Board の4ファイルと `Movement.jack` が自動で読み込まれ、VM 画面でゲームが高速で自動開始する。**Enable Keyboard** をオンにして、←・→で移動、↑で回転、↓で加速、Space で即時落下、Q で終了。`Check.jack` は検証専用で、ゲーム実行時には読み込まない。
+`solution/all` の完成版で遊ぶときは `npm run web` で `/web-ide/compiler` を開き、Source の **Project 9/Board** を選んで **Compile → Run**。Board の4ファイルと `Movement.jack` が自動で読み込まれ、VM 画面でゲームが高速で自動開始する。**Enable Keyboard** をオンにして、←・→で移動、↑で回転、↓で加速、Space で即時落下、Q で終了。`Check.jack` は検証専用で、ゲーム実行時には読み込まない。
 
 ### 結果の読み方
 
