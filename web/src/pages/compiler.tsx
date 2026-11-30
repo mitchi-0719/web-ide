@@ -162,6 +162,10 @@ export const Compiler = () => {
       });
     }
     stores.vm.actions.loadVm(compileAll());
+    if (seminarProject === "9/Board") {
+      stores.vm.dispatch.current({ action: "updateConfig", payload: { speed: 4 } });
+      stores.vm.actions.setAnimate(false);
+    }
     redirectRef.current?.click();
   };
 
@@ -217,6 +221,7 @@ export const Compiler = () => {
       <Link
         ref={redirectRef}
         to={URLs["vm"].href}
+        state={seminarProject === "9/Board" ? { seminarGame: true } : undefined}
         style={{ display: "none" }}
       />
       {newFileDialogComponent}
