@@ -1,6 +1,8 @@
 class Check {
     function int run() {
         var Board board;
+        var Game game;
+        var int kind, turn, index, other, position;
         let board = Board.new(3, 4);
         if (~board.blocked(-1, 0)) { return 1; }  // 左端の外
         if (~board.blocked(3, 0)) { return 2; }   // 右端の外
@@ -21,6 +23,36 @@ class Check {
         if (~(board.at(1, 3) = 1)) { return 9; }   // 上のセルが下に詰まる
         if (~(board.at(1, 1) = 0)) { return 10; }  // 元のセルは空
         if (~(board.at(1, 0) = 0)) { return 11; }  // 最上段は空
+
+        do Piece.init();
+        let kind = 0;
+        while (kind < 7) {
+            let turn = 0;
+            while (turn < 4) {
+                let index = 0;
+                while (index < 4) {
+                    let position = Piece.position(kind, turn, index);
+                    if ((position < 0) | (position > 15)) { return 12; }
+                    let other = index + 1;
+                    while (other < 4) {
+                        if (position = Piece.position(kind, turn, other)) { return 13; }
+                        let other = other + 1;
+                    }
+                    let index = index + 1;
+                }
+                let turn = turn + 1;
+            }
+            let kind = kind + 1;
+        }
+        let game = Game.new();
+        if (~(game.getKind() = 0)) { return 14; }
+        do game.hardDrop();
+        let board = game.getBoard();
+        if (~(board.at(3, 19) = 1)) { return 15; }
+        if (~(board.at(6, 19) = 1)) { return 16; }
+        if (~(game.getScore() = 10)) { return 17; }
+        if (game.fits(-4, 0, 0)) { return 18; }
+        if (~game.rotate()) { return 19; }
         return 0;
     }
 }

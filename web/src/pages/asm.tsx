@@ -16,6 +16,7 @@ import { Editor } from "../shell/editor";
 import { isPath } from "../shell/file_select";
 import { Panel } from "../shell/panel";
 import URLs from "../urls";
+import { useSeminarSession, useSyncedSeminarFiles } from "../seminar/sync";
 import "./asm.scss";
 
 export const Asm = () => {
@@ -31,6 +32,25 @@ export const Asm = () => {
   const [runnerAssigned, setRunnerAssigned] = useState(false);
 
   const [showSymbolTable, setShowSymbolTable] = useState(true);
+  const [seminarPath, setSeminarPath] = useState(() =>
+    typeof window === "undefined" ? "" : window.sessionStorage.getItem("seminarAsmPath") ?? "",
+  );
+  useEffect(() => { window.sessionStorage.setItem("seminarAsmPath", seminarPath); }, [seminarPath]);
+  const session = useSeminarSession(!localFsRoot);
+  const asmFiles = session?.files.filter((file) => file.name.endsWith(".asm")) ?? [];
+  const sync = useSyncedSeminarFiles(session, seminarPath ? [seminarPath] : [],
+    (files) => {
+      void actions.loadAsm(undefined, files[seminarPath]);
+      dispatch.current({ action: "setTitle", payload: seminarPath.split("/").at(-1) });
+    },
+    (_path, content) => { void actions.loadAsm(undefined, content); },
+  );
+  useEffect(() => {
+    if (session && !seminarPath && !state.asm) {
+      const add = asmFiles.find((file) => file.name === "Add.asm");
+      if (add) setSeminarPath(add.path);
+    }
+  }, [session]);
 
   useEffect(() => {
     setTool("asm");
@@ -61,6 +81,8 @@ export const Asm = () => {
   const redirectRef = useRef<HTMLAnchorElement>(null);
 
   const loadAsm = async () => {
+    if (!await sync.saveNow()) return;
+    setSeminarPath("");
     const fileRef = await filePicker.selectAllowLocal({ suffix: ".asm" });
     setStatus(LOADING);
     requestAnimationFrame(async () => {
@@ -160,14 +182,31 @@ export const Asm = () => {
                   runner={runner.current}
                   disabled={state.error != undefined}
                   prefix={
-                    <button
-                      className="flex-0"
-                      onClick={loadAsm}
-                      data-tooltip={t`Load file`}
-                      data-placement="bottom"
-                    >
-                      📂
-                    </button>
+                    <>
+                      <button
+                        className="flex-0"
+                        onClick={loadAsm}
+                        data-tooltip={t`Load file`}
+                        data-placement="bottom"
+                      >
+                        📂
+                      </button>
+                      {session && <select
+                        aria-label="Seminar assembly source"
+                        value={seminarPath}
+                        onChange={async (event) => {
+                          if (!await sync.saveNow()) { event.target.value = seminarPath; return; }
+                          setSeminarPath(event.target.value);
+                        }}
+                      >
+                        <option value="">Seminar の課題を選択</option>
+                        {asmFiles.map((file) => <option key={file.path} value={file.path}>{file.exercise}</option>)}
+                      </select>}
+                      {seminarPath && <>
+                        <span role="status" style={{ fontSize: "0.8rem" }}>{sync.status}</span>
+                        <button type="button" onClick={() => { void sync.saveNow(); }}>保存</button>
+                      </>}
+                    </>
                   }
                   overrideTooltips={{ step: "Translate", run: "Translate all" }}
                   speed={state.config.speed}
@@ -196,6 +235,7 @@ export const Asm = () => {
           alwaysRecenter={false}
           onChange={(source: string) => {
             actions.setAsm(source);
+            if (seminarPath) sync.change(seminarPath, source);
           }}
           onCursorPositionChange={(index) => {
             if (index == sourceCursorPos.current) {

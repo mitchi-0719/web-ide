@@ -178,7 +178,8 @@ function verificationFiles(command, args) {
     const [name] = args;
     const directory = exerciseDirectory("jack", name);
     if (!directory) throw new Error(`Unknown Jack exercise: ${name}`);
-    const files = [name, "Main", "Check"].map((className) => join(directory, `${className}.jack`));
+    const classes = name === "Board" ? ["Board", "Game", "Piece", "Main", "Check"] : [name, "Main", "Check"];
+    const files = classes.map((className) => join(directory, `${className}.jack`));
     if (name === "Board") files.push(join(exerciseDirectory("jack", "Movement"), "Movement.jack"));
     return files;
   }
