@@ -1,0 +1,33 @@
+/** Seven tetrominoes in a 4 by 4 grid. Values encode x + 4 * y. */
+class Piece {
+    static Array cells;
+
+    function void init() {
+        let cells = Array.new(28);
+        // I, O, T, S, Z, J, L
+        let cells[0] = 4;  let cells[1] = 5;  let cells[2] = 6;  let cells[3] = 7;
+        let cells[4] = 5;  let cells[5] = 6;  let cells[6] = 9;  let cells[7] = 10;
+        let cells[8] = 5;  let cells[9] = 8;  let cells[10] = 9; let cells[11] = 10;
+        let cells[12] = 5; let cells[13] = 6; let cells[14] = 8; let cells[15] = 9;
+        let cells[16] = 4; let cells[17] = 5; let cells[18] = 9; let cells[19] = 10;
+        let cells[20] = 4; let cells[21] = 8; let cells[22] = 9; let cells[23] = 10;
+        let cells[24] = 6; let cells[25] = 8; let cells[26] = 9; let cells[27] = 10;
+        return;
+    }
+
+    function int position(int kind, int rotation, int index) {
+        // TODO: rotation 回だけ4x4の座標を回転させる。
+        // 返り値は x + 4*y。まず回転前の位置を返している。
+        return cells[(kind * 4) + index];
+    }
+
+    function int x(int kind, int rotation, int index) {
+        var int code;
+        let code = Piece.position(kind, rotation, index);
+        return code - ((code / 4) * 4);
+    }
+
+    function int y(int kind, int rotation, int index) {
+        return Piece.position(kind, rotation, index) / 4;
+    }
+}
