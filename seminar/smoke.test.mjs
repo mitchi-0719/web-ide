@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { copyFile, cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, extname, join } from "node:path";
 import { test } from "node:test";
@@ -185,8 +185,41 @@ test("Jack exercises compile and execute their checks with the built-in OS", asy
   t.after(() => rm(dir, { recursive: true, force: true }));
   const movement = join(dir, "seminar", "lesson-9", "Movement");
   const board = join(dir, "seminar", "lesson-9", "Board");
-  await cp(join(import.meta.dirname, "lesson-9", "Movement"), movement, { recursive: true });
-  await cp(join(import.meta.dirname, "lesson-9", "Board"), board, { recursive: true });
+  await mkdir(movement, { recursive: true });
+  await mkdir(board, { recursive: true });
+  await writeFile(join(movement, "Movement.jack"), `class Movement {
+    function int move(int x, int key, int width) { return x + 1; }
+    function int fall(int y) { return y + 1; }
+  }`);
+  await writeFile(join(movement, "Main.jack"), "class Main { function void main() { return; } }");
+  await writeFile(join(movement, "Check.jack"), `class Check {
+    function int run() {
+      if (~(Movement.move(1, 0, 4) = 2)) { return 1; }
+      return 0;
+    }
+  }`);
+  await writeFile(join(board, "Board.jack"), "class Board { function int at() { return 1; } }");
+  await writeFile(join(board, "Game.jack"), "class Game { function void noop() { return; } }");
+  await writeFile(join(board, "Piece.jack"), "class Piece { function void noop() { return; } }");
+  await writeFile(join(board, "Main.jack"), "class Main { function void main() { return; } }");
+  await writeFile(join(board, "Check.jack"), `class Check {
+    function int run() {
+      if (~(Board.at() = 1)) { return 1; }
+      return 0;
+    }
+  }`);
+
+  const completed = runAt(dir, "lesson", "9");
+  assert.equal(completed.status, 0, completed.stdout + completed.stderr);
+  assert.match(completed.stdout, /PASS  Movement[\s\S]+PASS  Board/);
+
+  await writeFile(join(movement, "Movement.jack"), `class Movement {
+    function int move(int x, int key, int width) { return x; }
+    function int fall(int y) { return y; }
+  }`);
+  await writeFile(join(board, "Board.jack"), `class Board {
+    function int at() { return 0; }
+  }`);
 
   const unfinished = runAt(dir, "lesson", "9", "Movement");
   assert.equal(unfinished.status, 1, unfinished.stdout + unfinished.stderr);

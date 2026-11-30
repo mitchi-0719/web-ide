@@ -9,6 +9,36 @@
 
   .code {
     grid-area: code;
+
+    .compiler-actions {
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.25rem;
+      min-width: 0;
+
+      > button {
+        flex: 0 0 auto;
+        width: auto;
+        margin: 0;
+        padding-inline: 0.5rem;
+        white-space: nowrap;
+      }
+
+      .seminar-project-select {
+        flex: 0 1 12rem;
+        min-width: 8rem;
+        width: 12rem;
+        margin: 0;
+      }
+
+      .seminar-sync-status {
+        flex: 0 0 auto;
+        color: var(--muted-color);
+        font-size: 0.8rem;
+        font-weight: normal;
+        white-space: nowrap;
+      }
+    }
   }
 }
 
