@@ -11,3 +11,4 @@
 - 配布ツールを変更した場合は `npm run verify`。個別課題の変更では対象の公式テストを実行する。追加の検証が必要なら独立したテストを作る。
 - Web 画面と CLI を併用するときも、AI は `seminar/` のファイルを直接編集し、`npm run lesson -- N 課題名` で検証する。Project 9/Board は Jack Compiler で選ぶだけで Board・Game・Piece・Main・Movement を開く。同時編集の競合ではディスク上の `seminar/` が優先され、ブラウザの未保存編集は破棄される。
 - 上流のコードを変更するときは [DEVELOPMENT.md](DEVELOPMENT.md) に従う。フォーマット、型検査、テストはnpmスクリプト経由で実行し、生成済みの `build/`・`dist/` は直接編集しない。
+- このリポジトリで新しく作るコミットのメッセージは日本語にする。`solution/lesson-N` 間で共通ツールを更新しても、受講生が実装する HDL・ASM・Jack・`.mjs` は各ブランチの進度を保つ。
