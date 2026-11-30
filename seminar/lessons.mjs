@@ -18,8 +18,8 @@ export const lessons = {
   8: { title: "VM II: Program Control", checks: ["BasicLoop", "FibonacciSeries", "SimpleFunction", "NestedCall", "FibonacciElement", "StaticsTest"].map((name) => ["vm8", name]) },
   9: { title: "High-Level Programming", checks: [["jack", "Movement"], ["jack", "Board"]] },
   10: { title: "Compiler I: Syntax Analysis", checks: ["ArrayTest", "ExpressionLessSquare", "Square"].map((name) => ["syntax", name]) },
-  11: { title: "Compiler II: Code Generation", checks: ["Seven", "ConvertToBin", "Square", "Average", "Pong", "ComplexArrays"].map((name) => ["pending", name, "自作Jackコンパイラの実行検証は未対応"]) },
-  12: { title: "Operating System", checks: ["Math", "String", "Array", "Output", "Screen", "Keyboard", "Memory", "Sys"].map((name) => ["pending", name, "自作OSクラスの実行検証は未対応"]) },
+  11: { title: "Compiler II: Code Generation", checks: ["Seven", "ConvertToBin", "Square", "Average", "Pong", "ComplexArrays"].map((name) => ["compiler", name]) },
+  12: { title: "Operating System", checks: ["Math", "String", "Array", "Output", "Screen", "Keyboard", "Memory", "Sys"].map((name) => ["os", name]) },
 };
 
 export const lessonDirectory = (number) => join("seminar", `lesson-${number}`);
