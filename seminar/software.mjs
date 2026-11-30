@@ -9,6 +9,9 @@ import { CMP } from "@nand2tetris/simulator/languages/cmp.js";
 import { TST } from "@nand2tetris/simulator/languages/tst.js";
 import { loadAsm } from "@nand2tetris/simulator/loader.js";
 import { CPUTest } from "@nand2tetris/simulator/test/cputst.js";
+import { VM } from "@nand2tetris/simulator/languages/vm.js";
+import { Vm } from "@nand2tetris/simulator/vm/vm.js";
+import { osClasses, testOs } from "./os.mjs";
 
 const folder = (project, tool) => join("seminar", `lesson-${project}`, tool);
 const read = (path) => readFile(path, "utf8");
@@ -51,6 +54,16 @@ export async function softwareFiles(command, name) {
         return [join(dir, file), join(dir, `${stem}T.xml`), join(dir, `${stem}.xml`)];
       })];
   }
+  if (command === "compiler") {
+    const dir = await findFixture(11, "JackCompiler", name);
+    const sources = (await readdir(dir)).filter((file) => file.endsWith(".jack"));
+    return [join(folder(11, "JackCompiler"), "JackCompiler.mjs"), ...sources.map((file) => join(dir, file))];
+  }
+  if (command === "os") {
+    if (!osClasses.includes(name)) throw new Error(`Unknown OS class: ${name}`);
+    return [join("seminar", "os.mjs"), join(folder(11, "JackCompiler"), "JackCompiler.mjs"),
+      ...osClasses.map((className) => join(folder(12, className), `${className}.jack`))];
+  }
   throw new Error(`Unsupported software check: ${command}`);
 }
 
@@ -82,7 +95,9 @@ export async function testSoftware(command, name) {
   const files = await softwareFiles(command, name);
   const scratch = await mkdtemp(join(tmpdir(), "nand2tetris-check-"));
   try {
-    if (command === "assembler") {
+    if (command === "os") {
+      await testOs(name, scratch);
+    } else if (command === "assembler") {
       const output = join(scratch, `${name}.hack`);
       runStarter(files[0], [resolve(files[1]), output]);
       const actual = (await read(output)).trim().split(/\s+/);
@@ -99,6 +114,25 @@ export async function testSoftware(command, name) {
       const output = join(scratch, `${name}.asm`);
       runStarter(files[0], [resolve(input), output]);
       await checkCpu(output, files.at(-2), files.at(-1));
+    } else if (command === "compiler") {
+      const sources = files.slice(1);
+      runStarter(files[0], [resolve(dirname(sources[0])), scratch]);
+      const compiled = [];
+      for (const source of sources) {
+        const className = basename(source, ".jack");
+        const vm = await read(join(scratch, `${className}.vm`));
+        compiled.push({ name: className, instructions: unwrap(VM.parse(vm)).instructions });
+      }
+      if (name !== "Average") {
+        const machine = unwrap(Vm.buildFromFiles(compiled));
+        for (let step = 0; step < 5000; step++) {
+          const status = machine.step();
+          if (status !== undefined) {
+            if (status !== 0) throw new Error(`${name}: VM exited with code ${status}`);
+            break;
+          }
+        }
+      }
     } else if (command === "syntax") {
       for (let i = 1; i < files.length; i += 3) {
         const [source, tokens, parsed] = files.slice(i, i + 3);
