@@ -1,0 +1,33 @@
+class Sys {
+    function void init() {
+        do Memory.init();
+        do Math.init();
+        do Screen.init();
+        do Output.init();
+        do Keyboard.init();
+        do Main.main();
+        do Sys.halt();
+        return;
+    }
+    function void halt() {
+        while (true) { }
+        return;
+    }
+    function void wait(int duration) {
+        var int outer, inner;
+        if (duration < 0) { do Sys.error(1); return; }
+        let outer = 0;
+        while (outer < duration) {
+            let inner = 0;
+            while (inner < 200) { let inner = inner + 1; }
+            let outer = outer + 1;
+        }
+        return;
+    }
+    function void error(int errorCode) {
+        do Output.printString("ERR");
+        do Output.printInt(errorCode);
+        do Sys.halt();
+        return;
+    }
+}
