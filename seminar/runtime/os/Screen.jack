@@ -44,10 +44,27 @@ class Screen {
         return;
     }
     function void drawRectangle(int x1, int y1, int x2, int y2) {
-        var int row;
+        var int row, word, first, last, startBit, endBit, leftMask, rightMask, mask, address, value, i;
+        if ((x1 < 0) | (y1 < 0) | (x2 > 511) | (y2 > 255) | (x2 < x1) | (y2 < y1)) { return; }
+        let first = x1 / 16; let last = x2 / 16;
+        let startBit = x1 - (first * 16); let endBit = x2 - (last * 16);
+        let leftMask = -1; let i = 0;
+        while (i < startBit) { let leftMask = leftMask + leftMask; let i = i + 1; }
+        let rightMask = 0; let mask = 1; let i = 0;
+        while (~(i > endBit)) { let rightMask = rightMask | mask; let mask = mask + mask; let i = i + 1; }
         let row = y1;
         while (~(row > y2)) {
-            do Screen.drawLine(x1, row, x2, row);
+            let address = 16384 + (row * 32) + first; let word = first;
+            while (~(word > last)) {
+                let mask = -1;
+                if (word = first) { let mask = mask & leftMask; }
+                if (word = last) { let mask = mask & rightMask; }
+                let value = Memory.peek(address);
+                if (color) { let value = value | mask; }
+                else { let value = value & (~mask); }
+                do Memory.poke(address, value);
+                let address = address + 1; let word = word + 1;
+            }
             let row = row + 1;
         }
         return;
