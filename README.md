@@ -167,7 +167,7 @@ Project 1〜5・6・8・9の実装が必要。Project 8の完成したVM変換�
 
 ゲームは提供済みJackコンパイラと `seminar/runtime/os/` の配布OSを使い、手元の `lesson-8/VMTranslator/VMTranslator.mjs` と `lesson-6/Assembler/Assembler.mjs` を実行する。生成物は `.seminar-game/`。Project 10〜12の自作実装は不要。
 
-実行ボタンを押し、画面にフォーカスして矢印キー・Spaceで操作する。画面描画はVM Emulatorより遅く、起動にも時間がかかる。命令数ではなく表示される cycles が進んでいるか確認する。ソース変更後はサーバーを終了し `npm run game` を再実行する。
+起動時は自作CPUが初回の盤面を描画するまで待ち、完了後にURLを表示する。ブラウザでは初めからブロックが表示される。実行ボタンを押し、画面にフォーカスして矢印キー・Spaceで操作する。描画途中の消去状態は表示せず、完成したフレームを保持する。画面描画はVM Emulatorより遅く、起動にも時間がかかる。命令数ではなく表示される cycles が進んでいるか確認する。ソース変更後はサーバーを終了し `npm run game` を再実行する。
 
 CPU・Memory・ALU・PCなどを手元のHDLからビット単位の回路へ展開して実行する。CPU EmulatorのCPUへ置き換えない。Nand・DFF・ARegister・DRegister・RAM16K・ROM32K・Screen・Keyboardはハードウェアの基本部品として組み込みを使い、`DEP` に読み込み元を表示する。大容量RAMを全ゲートに展開しない点はComputerの公式テストと同じ方針。一般的なHDLデバッガーではなく、Hack Computer向けの実行器。
 
