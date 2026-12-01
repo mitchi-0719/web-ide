@@ -8,9 +8,21 @@ const words = (await readFile(built.hack, "utf8"))
   .trim()
   .split(/\s+/)
   .map((word) => parseInt(word, 2));
-const machine = await compileComputer(process.cwd(), words);
+const machine = await compileComputer(process.cwd(), words, {
+  framePc: built.framePc,
+});
 for (const [name, source] of machine.dependencies)
   console.log(`DEP ${name}: ${source}`);
+console.log("初回の盤面を自作CPUで描画しています。完了後にURLを表示します。");
+for (let batch = 0; machine.snapshot().frames === 0; batch++) {
+  if (batch >= 60000)
+    throw new Error("初回描画が60000000クロック以内に完了しませんでした。");
+  machine.step(1000);
+  if (batch % 1000 === 0)
+    console.log(`起動中: ${machine.snapshot().cycles} cycles`);
+  await new Promise((resolve) => setImmediate(resolve));
+}
+console.log("初回描画完了。ブロックを表示した状態で起動します。");
 const token = randomBytes(24).toString("hex");
 let running = false;
 const timer = setInterval(() => {
@@ -61,9 +73,10 @@ server.on("error", (error) => {
   console.error(error.message);
   process.exitCode = 1;
 });
-server.listen(5174, "127.0.0.1", () =>
+const port = Number(process.env.SEMINAR_GAME_PORT ?? 5174);
+server.listen(port, "127.0.0.1", () =>
   console.log(
-    `自作HDL Computer: http://127.0.0.1:5174 (${built.instructions} ROM words)`,
+    `自作HDL Computer: http://127.0.0.1:${port} (${built.instructions} ROM words)`,
   ),
 );
 const close = () => {

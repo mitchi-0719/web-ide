@@ -5,7 +5,7 @@ import { HDL } from "@nand2tetris/simulator/languages/hdl.js";
 
 // Compile HDL wiring into a flat bit netlist. Only physical storage and NAND
 // are primitives; CPU, ALU, PC and the student's other logic remain HDL.
-export async function compileComputer(root, words) {
+export async function compileComputer(root, words, { framePc } = {}) {
   let cpuScope;
   const ids = new Map(),
     parent = [],
@@ -257,11 +257,17 @@ export async function compileComputer(root, words) {
   let sampled = false,
     released = false;
   const bus = (bits) => bits.reduce((word, n, i) => word | (v[n] << i), 0);
+  let frames = 0;
+  let displayedScreen = new Array(8192).fill(0);
   return {
     dependencies,
     step(count = 1) {
       for (let i = 0; i < count; i++) {
         evaluate(v, memories, registers);
+        if (framePc !== undefined && cpuPc && bus(cpuPc) === framePc) {
+          displayedScreen = Array.from(memories[screen]);
+          frames++;
+        }
         commit(v, memories, registers, next);
         registers.set(next);
         cycles++;
@@ -289,7 +295,11 @@ export async function compileComputer(root, words) {
       return {
         cycles,
         pc: cpuPc ? bus(cpuPc) : 0,
-        screen: Array.from(memories[screen]),
+        frames,
+        screen:
+          framePc === undefined
+            ? Array.from(memories[screen])
+            : displayedScreen,
       };
     },
     ram: memories[ram],
