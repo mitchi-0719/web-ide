@@ -46,7 +46,16 @@ export async function buildGame(
       const functionName = /^function (\S+)/.exec(block)?.[1];
       if (!functionName)
         throw new Error(`Missing function declaration: ${name}`);
-      functions.set(functionName, { name, block });
+      functions.set(functionName, {
+        name,
+        block:
+          functionName === "Game.render" && !check
+            ? block.replace(
+                /\breturn\s*$/,
+                "label SEMINAR_FRAME_READY\nreturn\n",
+              )
+            : block,
+      });
     }
   }
   const reachable = new Set();
@@ -87,7 +96,20 @@ export async function buildGame(
     throw new Error("Invalid Hack machine code");
   if (words.length > 32768)
     throw new Error(`ROM32K capacity exceeded: ${words.length} instructions`);
-  return { hack, asm, instructions: words.length };
+  let framePc;
+  if (!check) {
+    let pc = 0;
+    for (const raw of (await readFile(asm, "utf8")).split(/\r?\n/)) {
+      const line = raw.split("//")[0].trim();
+      if (line === "(Game.render$SEMINAR_FRAME_READY)") framePc = pc;
+      if (line && !line.startsWith("(")) pc++;
+    }
+    if (framePc === undefined)
+      throw new Error(
+        "VMTranslator must preserve function-scoped labels: Game.render$SEMINAR_FRAME_READY",
+      );
+  }
+  return { hack, asm, instructions: words.length, framePc };
 }
 if (
   process.argv[1] &&
